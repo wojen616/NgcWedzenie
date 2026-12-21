@@ -11,6 +11,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Base64;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -22,6 +24,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.security.MessageDigest;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -44,6 +50,8 @@ public class MainActivity extends Activity {
     private static final int REQ_EXPORT = 41;
     private static final int REQ_IMPORT = 42;
     private static final int MAX_IMPORT_BYTES = 4 * 1024 * 1024;
+    private static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    private volatile boolean imagesBusy;
 
     private WebView web;
     // Treść pliku czekająca, aż użytkownik wybierze, gdzie go zapisać.
@@ -186,6 +194,138 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        /** Nie wygaszaj ekranu (włączane przez stronę, gdy otwarty jest przepis). */
+        @JavascriptInterface
+        public void keepScreenOn(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
+        /** Zdjęcie zapisane w pamięci telefonu jako adres data:, albo "" gdy go nie ma. */
+        @JavascriptInterface
+        public String cachedImage(String url) {
+            try {
+                File f = imageFile(url);
+                if (f == null || !f.isFile()) return "";
+                byte[] b = Files.readAllBytes(f.toPath());
+                return "data:" + imageMime(b) + ";base64," + Base64.encodeToString(b, Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** Ile zdjęć jest zapisanych z podanej listy adresów i ile zajmują: {"have":n,"bytes":n}. */
+        @JavascriptInterface
+        public String imageCacheInfo(String urlsJson) {
+            JSONObject o = new JSONObject();
+            try {
+                JSONArray a = new JSONArray(urlsJson);
+                int have = 0;
+                long bytes = 0;
+                for (int i = 0; i < a.length(); i++) {
+                    File f = imageFile(a.optString(i));
+                    if (f != null && f.isFile()) { have++; bytes += f.length(); }
+                }
+                o.put("have", have);
+                o.put("bytes", bytes);
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
+        /** Pobiera brakujące zdjęcia (tylko https) w tle. Postęp: onImagesProgress, koniec: onImagesDone. */
+        @JavascriptInterface
+        public void downloadImages(String urlsJson) {
+            if (imagesBusy) return;
+            imagesBusy = true;
+            new Thread(() -> {
+                int ok = 0, failed = 0, done = 0;
+                try {
+                    JSONArray a = new JSONArray(urlsJson);
+                    for (int i = 0; i < a.length(); i++) {
+                        String url = a.optString(i);
+                        File f = imageFile(url);
+                        if (f != null && !f.isFile()) {
+                            if (fetchImage(url, f)) ok++; else failed++;
+                        }
+                        done++;
+                        callJs("onImagesProgress", done + "/" + a.length());
+                    }
+                } catch (Exception ignored) { }
+                imagesBusy = false;
+                callJs("onImagesDone", "{\"ok\":" + ok + ",\"failed\":" + failed + "}");
+            }).start();
+        }
+
+        /** Usuwa wszystkie zapisane zdjęcia. */
+        @JavascriptInterface
+        public void clearImages() {
+            File[] fs = imageDir().listFiles();
+            if (fs != null) for (File f : fs) //noinspection ResultOfMethodCallIgnored
+                f.delete();
+        }
+    }
+
+    /* ---------------- Zdjęcia zapisane w pamięci telefonu ---------------- */
+
+    private File imageDir() {
+        File d = new File(getFilesDir(), "zdjecia");
+        //noinspection ResultOfMethodCallIgnored
+        d.mkdirs();
+        return d;
+    }
+
+    // Plik o nazwie z skrótu SHA-256 adresu; null dla adresu innego niż https.
+    private File imageFile(String url) {
+        if (url == null || !url.startsWith("https://") || url.length() > 1000) return null;
+        try {
+            byte[] h = MessageDigest.getInstance("SHA-256").digest(url.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte x : h) sb.append(String.format("%02x", x));
+            return new File(imageDir(), sb + ".img");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private boolean fetchImage(String url, File dest) {
+        File tmp = new File(dest.getPath() + ".tmp");
+        try {
+            HttpURLConnection c = open(url);
+            if (c.getResponseCode() != 200) { c.disconnect(); return false; }
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[32 * 1024];
+                long total = 0;
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > MAX_IMAGE_BYTES) throw new IOException("za duże");
+                    out.write(buf, 0, n);
+                }
+            }
+            c.disconnect();
+            byte[] head = new byte[12];
+            try (InputStream in = new java.io.FileInputStream(tmp)) { //noinspection ResultOfMethodCallIgnored
+                in.read(head);
+            }
+            if (imageMime(head) == null) throw new IOException("to nie obraz");
+            return tmp.renameTo(dest);
+        } catch (Exception e) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            return false;
+        }
+    }
+
+    // Rozpoznaje format po pierwszych bajtach (webp, jpeg, png, gif); null gdy to nie obraz.
+    private static String imageMime(byte[] b) {
+        if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return "image/webp";
+        if (b.length >= 3 && (b[0] & 0xff) == 0xFF && (b[1] & 0xff) == 0xD8 && (b[2] & 0xff) == 0xFF) return "image/jpeg";
+        if (b.length >= 4 && (b[0] & 0xff) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+        if (b.length >= 4 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
+        return null;
     }
 
     /* ---------------- Pliki (eksport i import przepisów) ---------------- */

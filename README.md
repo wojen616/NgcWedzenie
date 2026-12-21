@@ -32,7 +32,13 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 - Własne przepisy można wyeksportować do pliku i zaimportować z pliku (np. na nowy telefon).
 - Każdy przepis może mieć opis ze sposobem przygotowania, a składnik – krótką uwagę (np. "w oryginale: kilka").
 - Każdy przepis może mieć źródło (np. adres strony). Widać je nad wynikami, a link otwiera się w przeglądarce.
-- Wbudowane przepisy: polędwica wieprzowa, wędzony filet z kurczaka, boczek wędzony klasyczny, karkówka dojrzewająca podwędzana, schab wędzony, łosoś złota rybka na zimno, lin wędzony, sułtańska polędwiczka, sułtańska szynka surowa, polędwica łososiowa, szyneczka na zimno (ostatnie sześć z blog.tradismak.pl). Każdy ma źródło i notkę o bezpieczeństwie. Nowe wbudowane przepisy dochodzą same po aktualizacji; usunięte można przywrócić w Opcjach.
+- Ponad 80 wbudowanych przepisów: własne i z filmów na YouTube oraz z blogów blog.tradismak.pl, browin.pl i wedzarnia-elektryczna.pl. Każdy ma źródło (link do oryginału) i notkę o bezpieczeństwie. Nowe wbudowane przepisy dochodzą same po aktualizacji; usunięte można przywrócić w Opcjach.
+- Filtry na ekranie głównym: według twórcy (np. Tradismak, Browin, Moje przepisy) i rodzaju mięsa (wieprzowina, drób, ryby, wołowina, inne). Twórcę i rodzaj można ustawić też we własnym przepisie.
+- Zdjęcie wyrobu na końcu przepisu. Zdjęcia należą do autorów, więc nie ma ich w pliku APK: aplikacja pobiera je raz ze stron autorów do pamięci telefonu i potem pokazuje bez internetu (Opcje → „Zdjęcia bez internetu”: pobierz brakujące albo usuń zapisane).
+- **Kalkulator solanki** (zwykła solanka: woda + sól, bez peklosoli). Wpisujesz masę mięsa, a aplikacja podaje wodę i sól. Stężenie liczy jako procent wagi wody, domyślnie 5% (50 g soli na 1 l). Wodę liczy domyślnie 1 l na 1 kg mięsa. Obie wartości można zmienić. W rozwijanej sekcji „Źródła i założenia” są linki do źródeł (USDA FSIS, University of Illinois Extension, Clemson HGIC, America's Test Kitchen, Marianski). Kalkulator nie wyznacza czasu solenia ani temperatury.
+- **Kompendium wiedzy o wędzeniu**: etapy, proporcje solanki peklującej, tabela parametrów według rodzaju wyrobu, drewno, ryby i sery, zasady bezpieczeństwa. To opracowanie własne na podstawie janwedzi.pl, wbudowane w aplikację.
+- Opcja „Nie wygaszaj ekranu przy otwartym przepisie” (Opcje → Ekran, domyślnie włączona). Ekran nie gaśnie, dopóki widać przepis; w Opcjach i po wyjściu z aplikacji gaśnie normalnie.
+- Działa w pełni bez internetu. Internet jest potrzebny tylko do aktualizacji i jednorazowego pobrania zdjęć.
 - Działa z czytnikiem ekranu (TalkBack): pola mają etykiety, błędy są powiązane z polami, fokus jest dobrze widoczny. Przy otwartej klawiaturze dolny pasek przycisków nie zasłania pól.
 
 ## Krótka instrukcja
@@ -40,6 +46,8 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 **Przeliczanie.** Na ekranie głównym wybierz przepis (możesz wpisać w polu „Szukaj przepisu” fragment nazwy albo składnika, np. „czosnek”), potem wpisz masę mięsa, np. `2,5`. Wyniki pojawiają się od razu. Przycisk „☆ Ulubiony” przenosi przepis na górę listy, a „Kopiuj listę składników” kopiuje wynik do schowka, np. żeby wkleić go do notatki albo wiadomości.
 
 **Własny przepis.** Opcje → „+ Dodaj nowy przepis”. Żeby zmienić wbudowany przepis i zachować oryginał, użyj „Duplikuj” – kopia otworzy się w edytorze i zapisze się jako nowy przepis.
+
+**Kalkulator solanki.** Na ekranie głównym przycisk „🧂 Kalkulator solanki”. Wpisz masę mięsa. Pod spodem możesz zmienić stężenie (np. 4% na noc, 8–9% na kilka godzin) i ilość wody na 1 kg. Woda ma całkowicie przykryć mięso, a mięso ma leżeć w lodówce.
 
 **Kopia w pliku.** Opcje → „Eksportuj moje przepisy do pliku” zapisuje Twoje własne przepisy (bez wbudowanych – są w aplikacji) do pliku `.json` w wybranym miejscu, np. na Dysku Google. Na innym telefonie: Opcje → „Importuj przepisy z pliku”. Import tylko dodaje przepisy:
 - przepisy, które już masz (ta sama nazwa i treść), są pomijane,

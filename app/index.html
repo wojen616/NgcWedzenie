@@ -140,6 +140,28 @@
   .ing-head button { min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: .95rem; }
   .ing-head button.move { padding: 6px; font-size: 1.15rem; }
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two-col > div { min-width: 0; }
+  .photo { margin: 16px 0 0; }
+  .btn-row.tools { margin: 0 0 12px; }
+  .btn-row.tools button { flex: 1 1 0; }
+  details.sources summary { font-weight: 700; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  details.sources p, details.sources li { font-size: .95rem; }
+  .src-list { padding-left: 1.2em; }
+  .src-list li { margin: 10px 0; }
+  .kb ul, .kb ol, .kb-toc ol { padding-left: 1.3em; margin: 8px 0; }
+  .kb li, .kb-toc li { margin: 6px 0; }
+  .kb-toc a { display: inline-block; padding: 4px 0; }
+  .kb h2, .kb-toc h2 { margin-top: 0; }
+  .kb:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .kb-table { border-collapse: collapse; min-width: 560px; font-size: .9rem; }
+  .kb-table th, .kb-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .kb-table th { background: var(--accent-soft); }
+  label.check { display: flex; align-items: center; gap: 12px; font-weight: 600; min-height: 48px; margin: 0; }
+  label.check input { width: 24px; height: 24px; min-height: 0; margin: 0; flex: none; accent-color: var(--accent); }
+  .photo img { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--line); min-height: 120px; }
+  .photo figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  .filters select { font-size: 1rem; text-overflow: ellipsis; }
   .error-box { background: var(--error-soft); color: var(--error); border: 1px solid var(--error); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-weight: 600; }
   .actions-bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
@@ -226,9 +248,58 @@ function gramsPerTsp(ing) {
 
 // Przepisy wbudowane. Każdy ma stały identyfikator "builtin": nowy przepis dopisany tutaj
 // pojawi się na telefonie po aktualizacji, ale tylko raz – usunięty nie wraca sam.
+// Rodzaje mięsa do filtrowania listy.
+const KINDS = ["Wieprzowina", "Drób", "Ryby", "Wołowina", "Inne"];
+const AUTHOR_TRADISMAK = "Tradismak (blog)";
+const TRADISMAK_IMG = "https://blog.tradismak.pl/sites/default/files/styles/tradismak_illustration/public/";
+const AUTHOR_YOUTUBE = "YouTube (filmy)";
+
+// Wspólne notki o bezpieczeństwie (żeby nie powtarzać tego samego tekstu w wielu przepisach).
+const SAFE = {
+  surowe: "⚠ Bezpieczeństwo: to wyrób surowy – mięso nie jest parzone ani pieczone. Wieprzowina musi być przebadana na włośnie (mięso ze sklepu jest badane). Peklosmaczek W to mieszanka z solą peklującą (azotyn), która chroni przed jadem kiełbasianym – nie zastępuj go zwykłą solą ani nie skracaj peklowania. Peklować w lodówce (2–6°C), wędzić na zimno (do ok. 30°C), dojrzewać w chłodzie i przewiewie. Wyrobów surowych nie podawać dzieciom, kobietom w ciąży i osobom starszym.",
+  obrobione: "⚠ Bezpieczeństwo: peklować w lodówce (2–6°C). Wyrób jest gotowy, gdy w najgrubszym miejscu osiągnie co najmniej 68–70°C (sprawdzać sondą). Po obróbce szybko schłodzić i przechowywać w lodówce.",
+  drob: "⚠ Bezpieczeństwo: drób zawsze doprowadzić do co najmniej 72°C w środku najgrubszego kawałka (sprawdzać sondą). Peklować wyłącznie w lodówce. Po obróbce szybko schłodzić i trzymać w lodówce.",
+  drobSurowy: "⚠ Bezpieczeństwo: to surowy drób wędzony na zimno – ryzyko salmonelli i innych bakterii jest większe niż przy wieprzowinie. Peklować wyłącznie w lodówce, solą peklującą (azotyn), osuszać i dojrzewać w chłodzie, używać tylko bardzo świeżego mięsa. Nie podawać dzieciom, kobietom w ciąży, osobom starszym i z obniżoną odpornością. Bezpieczniej po wędzeniu dopiec do 72°C w środku.",
+  rybaCieplo: "⚠ Bezpieczeństwo: rybę przygotować szybko po zakupie, solankę wlewać zimną, a rybę w solance trzymać w lodówce. Na końcu wnętrze najgrubszego miejsca powinno osiągnąć co najmniej 63°C (sprawdzić sondą). Po wystudzeniu przechowywać w lodówce i zjeść w ciągu kilku dni.",
+  rybaZimno: "⚠ Bezpieczeństwo: to ryba wędzona na zimno – zostaje surowa. Pasożyty (np. nicienie Anisakis) zabija tylko mrożenie: użyj ryby wcześniej mrożonej albo zamroź ją przed soleniem (zamrażarka domowa, −18°C i zimniej, co najmniej 7 dni). Solić w lodówce, w wędzarni nie więcej niż ok. 25–30°C. Gotowy wyrób trzymać w lodówce i zjeść w ciągu kilku dni. Nie podawać kobietom w ciąży, małym dzieciom, osobom starszym i z obniżoną odpornością (ryzyko listerii).",
+  wolowinaSurowa: "⚠ Bezpieczeństwo: to wyrób surowy – mięso nie jest parzone ani pieczone. Peklować solą peklującą (azotyn) w lodówce (2–6°C), wędzić na zimno, dojrzewać w chłodzie i przewiewie. Używać tylko bardzo świeżego mięsa. Wyrobów surowych nie podawać dzieciom, kobietom w ciąży i osobom starszym.",
+  pokojowa: "Autor zostawia mięso na noc do obeschnięcia w temperaturze pokojowej – bezpieczniej robić to w chłodnym miejscu (do ok. 10°C).",
+  nastrzyk: "Nastrzykiwać czystym, wyparzonym sprzętem – nastrzyk wprowadza bakterie do środka mięsa.",
+  mielone: "Mięso mielone psuje się szybciej niż kawałki – trzymaj je zimne (najlepiej poniżej 4°C) na każdym etapie.",
+  niskaTemp: t => "Autor kończy przy " + t + "°C w środku – to mniej niż zalecane 68–70°C. Dla pewności dopiekać dłużej."
+};
+
+// Przepis z bloga w skróconym zapisie.
+// składniki: [nazwa, ilość, jednostka, uwaga?]; kroki – własnym streszczeniem, pełny opis jest pod linkiem.
+// site: { id, author, label }; opts: { title – tytuł u autora, gdy nazwa w aplikacji jest inna; img – adres zdjęcia }
+function blogRecipe(site, url, slug, name, kind, baseKg, ingredients, safety, steps, opts) {
+  const o = opts || {};
+  return {
+    builtin: site.id + "-" + slug, name, kind, author: site.author,
+    source: site.label + " – „" + (o.title || name) + "”, " + url,
+    baseKg,
+    image: o.img || undefined,
+    ingredients: ingredients.map(([n, amount, unit, note]) => note ? { name: n, amount, unit, note } : { name: n, amount, unit }),
+    notes: [].concat(safety, "", steps.map((s, i) => (i + 1) + ". " + s),
+      "", "Pełny opis autora: link w źródle powyżej.").join("\n")
+  };
+}
+const SITE_TRADISMAK = { id: "tradismak", author: AUTHOR_TRADISMAK, label: "blog.tradismak.pl" };
+const SITE_BROWIN = { id: "browin", author: "Browin (blog)", label: "browin.pl" };
+const SITE_WE = { id: "we", author: "Wędzarnia-elektryczna.pl", label: "wedzarnia-elektryczna.pl" };
+const tradismak = (slug, name, kind, baseKg, ings, safety, steps, opts) =>
+  blogRecipe(SITE_TRADISMAK, "https://blog.tradismak.pl/" + slug, slug, name, kind, baseKg, ings, safety, steps,
+    Object.assign({}, opts, { img: opts && opts.img ? TRADISMAK_IMG + opts.img : undefined }));
+const browin = (slug, ...rest) => blogRecipe(SITE_BROWIN, "https://browin.pl/przepisnik/przepis/" + slug, slug, ...rest);
+const we = (slug, ...rest) => blogRecipe(SITE_WE, "https://wedzarnia-elektryczna.pl/blog/przepisy/" + slug + "/", slug, ...rest);
+// Najczęstsze składniki z bloga.
+const W = (l, note) => ["Woda (przegotowana, zimna)", l, "l", note];
+const PEKLO = (g, note) => ["Peklosmaczek W", g, "g", note];
+
 const BUILTINS = [
   {
     builtin: "poledwica-wieprzowa",
+    kind: "Wieprzowina",
     name: "Polędwica wieprzowa",
     source: "przepis własny (ze zdjęcia notatki)",
     baseKg: 1,
@@ -250,6 +321,7 @@ const BUILTINS = [
   },
   {
     builtin: "filet-z-kurczaka",
+    author: AUTHOR_YOUTUBE, kind: "Drób",
     name: "Wędzony filet z kurczaka",
     source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 3,
@@ -274,6 +346,7 @@ const BUILTINS = [
   },
   {
     builtin: "boczek-klasyczny",
+    author: AUTHOR_YOUTUBE, kind: "Wieprzowina",
     name: "Boczek wędzony klasyczny",
     source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 5,
@@ -303,6 +376,7 @@ const BUILTINS = [
   },
   {
     builtin: "karkowka-dojrzewajaca",
+    author: AUTHOR_YOUTUBE, kind: "Wieprzowina",
     name: "Karkówka dojrzewająca podwędzana",
     source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 1.5,
@@ -329,6 +403,7 @@ const BUILTINS = [
   },
   {
     builtin: "schab-wedzony",
+    author: AUTHOR_YOUTUBE, kind: "Wieprzowina",
     name: "Schab wędzony",
     source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 4,
@@ -355,6 +430,8 @@ const BUILTINS = [
   },
   {
     builtin: "losos-zlota-rybka",
+    image: TRADISMAK_IMG + "recipe_image/PRZEKR%C3%93J.jpg.webp?itok=eWAVy7dF",
+    author: AUTHOR_TRADISMAK, kind: "Ryby",
     name: "Łosoś złota rybka na zimno",
     source: "blog.tradismak.pl – „Łosoś złota rybka na zimno”, https://blog.tradismak.pl/losos-zlota-rybka-na-zimno",
     baseKg: 1,
@@ -382,6 +459,8 @@ const BUILTINS = [
   },
   {
     builtin: "lin-wedzony",
+    image: TRADISMAK_IMG + "recipe_image/20211209_194828.jpg.webp?itok=Wi6GmVJ5",
+    author: AUTHOR_TRADISMAK, kind: "Ryby",
     name: "Lin wędzony",
     source: "blog.tradismak.pl – „Lin wędzony”, https://blog.tradismak.pl/lin-wedzony",
     baseKg: 1,
@@ -410,6 +489,8 @@ const BUILTINS = [
   },
   {
     builtin: "sultanska-poledwiczka",
+    image: TRADISMAK_IMG + "recipe_image/IMG_2052.JPG.webp?itok=mypS006_",
+    author: AUTHOR_TRADISMAK, kind: "Wieprzowina",
     name: "Sułtańska polędwiczka",
     source: "blog.tradismak.pl – „Sułtańska polędwiczka”, https://blog.tradismak.pl/sultanska-poledwiczka",
     baseKg: 1,
@@ -436,6 +517,8 @@ const BUILTINS = [
   },
   {
     builtin: "sultanska-szynka-surowa",
+    image: TRADISMAK_IMG + "recipe_image/IMG_2372.JPG.webp?itok=SF118o4S",
+    author: AUTHOR_TRADISMAK, kind: "Wieprzowina",
     name: "Sułtańska szynka surowa",
     source: "blog.tradismak.pl – „Sułtańska szynka surowa”, https://blog.tradismak.pl/sultanska-szynka-surowa",
     baseKg: 1,
@@ -462,6 +545,8 @@ const BUILTINS = [
   },
   {
     builtin: "poledwica-lososiowa",
+    image: TRADISMAK_IMG + "recipe_image/IMG_2327.JPG.webp?itok=mYckTUXL",
+    author: AUTHOR_TRADISMAK, kind: "Wieprzowina",
     name: "Polędwica łososiowa",
     source: "blog.tradismak.pl – „Polędwica łososiowa”, https://blog.tradismak.pl/poledwica-lososiowa-0",
     baseKg: 1,
@@ -487,6 +572,8 @@ const BUILTINS = [
   },
   {
     builtin: "szyneczka-na-zimno",
+    image: TRADISMAK_IMG + "recipe_image/IMG_20231209_100258~2.jpg.webp?itok=7ZbfBatY",
+    author: AUTHOR_TRADISMAK, kind: "Wieprzowina",
     name: "Szyneczka na zimno",
     source: "blog.tradismak.pl – „Szyneczka na zimno”, https://blog.tradismak.pl/szyneczka-na-zimno",
     baseKg: 1,
@@ -515,7 +602,948 @@ const BUILTINS = [
       "10. Przez kolejne 8 dni codziennie: 40–50 minut suszenia w 40°C bez dymu i ok. 4 godziny dymu w ok. 30°C (autor: zrębki z czereśni).",
       "11. Na koniec ok. 4 dni w suchym, chłodnym, przewiewnym miejscu."
     ].join("\n")
-  }
+  },
+  // ---------- blog.tradismak.pl, kategoria „Wędzonki” (wersja 1.8) ----------
+  tradismak("karkowka-wedzona-parzona", "Karkówka wędzona parzona", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.obrobione, SAFE.nastrzyk],
+    ["Karkówkę umyć i obciąć luźne kawałki. Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie.",
+     "Nastrzyknąć mięso solanką w kilku miejscach, zalać resztą i peklować 7 dni w lodówce.",
+     "Odwiesić na noc w chłodne, przewiewne miejsce do ocieknięcia.",
+     "Osuszać 2 godziny w 50°C z wentylatorem i otwartym kominkiem.",
+     "Wędzić ok. 3 godziny w 60°C, do ładnego koloru.",
+     "Parzyć w wodzie o temperaturze 80°C, aż w środku będzie 73°C. Wystudzić w chłodnym miejscu."],
+    { img: "recipe_image/IMG_20260927_173240.jpg.webp?itok=pwOkZ042" }),
+
+  tradismak("karczek-pikantny", "Karczek pikantny", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2 szklanki (0,6 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)"),
+     ["Przyprawa paprykowa pikantna", 14, "g", "w oryginale: 8 łyżeczek (14 g) PdP-VEGA Paprykowa – pikantna"],
+     ["Przyprawa „Sekretna”", 15, "g", "w oryginale: 3 czubate łyżeczki (15 g) Dobry Smak Sekretna"],
+     ["Ziele angielskie", 10, "szt", "w oryginale: ok. 1 g (10 ziaren)"],
+     ["Liść laurowy", 3, "szt", "w oryginale: 2–3 liście"],
+     ["Czosnek (ząbki)", 4, "szt", "w oryginale: ok. 4 ząbki"]],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Przyprawy (bez czosnku i peklosmaczku) zagotować w wodzie i wystudzić. Dodać przeciśnięty czosnek, odstawić na 2 godziny.",
+     "Rozpuścić peklosmaczek w wywarze i przecedzić.",
+     "Nastrzyknąć mięso solanką co 3–4 cm (albo ponakłuwać), zalać resztą, przyprawy z sitka wysypać na wierzch. Peklować 5 dni w lodówce.",
+     "Osuszyć ręcznikiem i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 2,5 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 3 godziny w 60°C (buk z olchą), potem dosypać zrębki ze śliwy i wędzić godzinę w 80°C.",
+     "Podnieść do 110°C i piec, aż w środku będzie 70°C (ok. godziny). Studzić 24 godziny przed krojeniem."],
+    { img: "recipe_image/SAM_4958.JPG.webp?itok=yUYfLoi2" }),
+
+  tradismak("dorsz-wedzony", "Dorsz wędzony", "Ryby", 1.5,
+    [W(1, "w oryginale: 1 l"), ["Sól kuchenna", 100, "g", "w oryginale: 6 czubatych łyżeczek (100 g)"],
+     ["Przyprawa do ryb", 21, "g", "w oryginale: 3 czubate łyżeczki (21 g) Dobry Smak Złota rybka"]],
+    [SAFE.rybaCieplo],
+    ["Masa: jedna średnia tuszka dorsza, ok. 1,5 kg.",
+     "Rozpuścić sól i przyprawę w przegotowanej, zimnej wodzie. Rybę całkowicie zanurzyć i trzymać 24 godziny w lodówce.",
+     "Osuszyć ręcznikiem, powiesić na haku i zostawić na 4 godziny w chłodzie do ocieknięcia.",
+     "Osuszać ok. godziny w 50°C z wentylatorem.",
+     "Wędzić 3 godziny w 60°C, potem dopiekać ok. godziny w 90°C.",
+     "Studzić 12 godzin w chłodnym miejscu, potem można pakować próżniowo."],
+    { img: "recipe_image/IMG_2493_1.JPG.webp?itok=Dov1baVD" }),
+
+  tradismak("boczek-wedzony-parzony", "Boczek wędzony parzony", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.obrobione],
+    ["Masa: 1 kg boczku bez skóry i kości.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Boczek peklować 7 dni w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodnym miejscu.",
+     "Osuszać 2 godziny w 50°C z wentylatorem.",
+     "Wędzić 3 godziny w 60°C.",
+     "Parzyć w wodzie 80°C, aż w środku będzie 72°C. Wystudzić w chłodzie."],
+    { img: "recipe_image/IMG_2361.JPG.webp?itok=4ehM3mpR" }),
+
+  tradismak("boczek-surowy-na-czeresni", "Boczek surowy na czereśni", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe],
+    ["Masa: 1 kg boczku bez skóry i kości. Drewno: czereśnia (według tytułu przepisu).",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Boczek peklować 7 dni w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodnym miejscu.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–30°C).",
+     "Dni 2 i 3: godzina osuszania i 5 godzin dymu w ok. 30°C; między wędzeniami mięso wisi w chłodzie.",
+     "Zapakować próżniowo i trzymać w lodówce ok. miesiąca – boczek zrobi się kruchy."],
+    { img: "recipe_image/IMG_2343.JPG.webp?itok=g_B03uE6" }),
+
+  tradismak("szynka-swiateczna", "Szynka świąteczna", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(50, "w oryginale: 6 czubatych łyżeczek (50 g)"),
+     ["Przyprawa „Sułtańska”", 24, "g", "w oryginale: 4 czubate łyżeczki (24 g) Dobry Smak Sułtańska – połowa do wywaru, połowa do natarcia"],
+     ["Ziele angielskie", 10, "szt", "w oryginale: ok. 1 g (10 ziaren)"],
+     ["Liść laurowy", 3, "szt", "w oryginale: 2–3 liście"],
+     ["Czosnek (ząbki)", 4, "szt", "w oryginale: ok. 4 ząbki"]],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Połowę przyprawy Sułtańskiej, ziele i liście zagotować w wodzie, wystudzić. Dodać przeciśnięty czosnek na 2 godziny.",
+     "Rozpuścić peklosmaczek w wywarze i przecedzić.",
+     "Szynkę nastrzyknąć co 3–4 cm, zalać resztą solanki, przyprawy z sitka na wierzch. Peklować 5 dni w lodówce.",
+     "Osuszyć, natrzeć resztą przyprawy, naciągnąć siatkę i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 2 godziny z wentylatorem.",
+     "Wędzić ok. 4 godziny w 60°C (buk z olchą), na koniec dosypać zrębki z czereśni.",
+     "Piec w 90°C, aż w środku będzie 68°C. Studzić 24 godziny w chłodzie."],
+    { img: "recipe_image/IMG_20231217_103749~2%281%29.jpg.webp?itok=6Jm-ZU8V" }),
+
+  tradismak("szynka-surowa-wedzona-sliwa", "Szynka surowa wędzona na śliwie", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe],
+    ["Masa: 1 kg szynki (dwa kawałki po ok. 0,5 kg). Drewno: śliwa.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Szynkę peklować 6 dni w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodnym miejscu.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–30°C).",
+     "Dni 2 i 3: godzina osuszania i 5 godzin dymu w ok. 30°C; między wędzeniami mięso wisi w chłodzie.",
+     "Zapakować próżniowo i trzymać 2 tygodnie w lodówce, żeby skruszała."],
+    { img: "recipe_image/IMG_2311.JPG.webp?itok=lEag94td" }),
+
+  tradismak("wedzone-piersi-z-kurczaka", "Wędzone piersi z kurczaka", "Drób", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(40, "w oryginale: 4 czubate łyżeczki (40 g)"),
+     ["Przyprawa „John”", 20, "g", "w oryginale: 4 czubate łyżeczki (20 g) Dobry Smak John (cebula, papryka, curry, pieprz)"]],
+    [SAFE.drob],
+    ["Peklosmaczek i przyprawę rozpuścić w przegotowanej, zimnej wodzie.",
+     "Filety oczyścić z błon, zalać solanką (całkowicie zakryte) i peklować co najmniej 2 dni w lodówce.",
+     "Obwiązać sznurkiem i odwiesić na 4 godziny do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny w 70°C z wentylatorem.",
+     "Wędzić 3 godziny w ok. 55°C (jabłoń).",
+     "Parzyć w wodzie 75–80°C (ok. 20 minut), aż w środku będzie 72°C. Polać zimną wodą i wystudzić."],
+    { img: "recipe_image/IMG_20231213_202742%281%29.jpg.webp?itok=BMKiZ6w8" }),
+
+  tradismak("schab-ze-skora", "Schab ze skórą", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)"),
+     ["Przyprawa do kiełbasy wiejskiej", 25, "g", "w oryginale: 4 łyżeczki (25 g) Turbo Smak EN „Kiełbasa Wiejska” – do wywaru"],
+     ["Przyprawa „Sekretna”", 25, "g", "w oryginale: 6 czubatych łyżeczek (25 g) Dobry Smak Sekretna – do natarcia"]],
+    [SAFE.obrobione, SAFE.niskaTemp(64), SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 1 kg schabu bez kości, z tłuszczem i skórą.",
+     "Przyprawę do kiełbasy zagotować w wodzie, wystudzić, rozpuścić peklosmaczek i przecedzić.",
+     "Nastrzyknąć schab co 3–4 cm, zalać resztą solanki i peklować 5 dni w lodówce.",
+     "Osuszyć, natrzeć przyprawą Sekretną i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 2 godziny z wentylatorem.",
+     "Wędzić 3 godziny w 60°C (buk z olchą), potem godzinę w 80°C na zrębkach ze śliwy.",
+     "Piec w 100°C – autor kończy przy 64°C w środku. Studzić 24 godziny."],
+    { img: "recipe_image/20230114_095042_HDR.jpg.webp?itok=Rpn_BJbk" }),
+
+  tradismak("szynka-wedzona-surowa", "Szynka wędzona surowa", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe],
+    ["Masa: 1 kg szynki (dwa kawałki po ok. 0,5 kg).",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Szynkę peklować 6 dni w lodówce.",
+     "Obtoczyć w przyprawie (autor nie podaje jakiej ani ile) i odwiesić na noc do ocieknięcia w chłodzie.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–30°C).",
+     "Dni 2 i 3: godzina osuszania i 5 godzin dymu w ok. 30°C.",
+     "Zapakować próżniowo i trzymać 2 tygodnie w lodówce."],
+    { img: "recipe_image/IMG_2154_0.JPG.webp?itok=uuk3zP_V" }),
+
+  tradismak("karp-wedzony", "Karp wędzony", "Ryby", 1,
+    [W(1, "w oryginale: 1 l"), ["Sól kamienna niejodowana", 75, "g", "w oryginale: 75 g (ok. 5 łyżeczek)"],
+     ["Cukier", 20, "g"], ["Przyprawa do ryb", 15, "g", "w oryginale: ok. 3 łyżeczki (15 g) Dobry Smak Złota rybka"]],
+    [SAFE.rybaCieplo],
+    ["Masa: autor podaje tylko „tuszka karpia”. Przyjęto 1 kg ryby na 1 l solanki – sprawdź, czy ryba jest całkiem zanurzona.",
+     "Rybę umyć, osuszyć i podzielić na kawałki (płaty, dzwonki).",
+     "Sól, cukier i przyprawę wymieszać z wodą. Zalać rybę i trzymać 12 godzin w lodówce.",
+     "Opłukać, zebrać ręcznikiem śluz i zostawić na 2 godziny w przewiewnym miejscu.",
+     "Osuszać ok. 1,5 godziny w 80°C z wentylatorem.",
+     "Wędzić ok. 3 godziny w 70°C (buk z olchą), potem 40 minut w 85°C. Jeść na ciepło albo po wystudzeniu."],
+    { img: "recipe_image/IMG_20231209_100009~2.jpg.webp?itok=Ot8X10tg" }),
+
+  tradismak("wedzony-filet-z-kurczaka", "Filet z kurczaka wędzony i parzony", "Drób", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(40, "w oryginale: 4 czubate łyżeczki (40 g)")],
+    [SAFE.drob],
+    ["Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Filet peklować 2 dni w lodówce, całkiem zanurzony.",
+     "Odwiesić na noc do ocieknięcia w chłodnym miejscu.",
+     "Osuszać 2 godziny w 50°C z wentylatorem.",
+     "Wędzić 3 godziny w 50°C.",
+     "Parzyć w wodzie 75–80°C (ok. 15 minut), aż w środku będzie 72°C.",
+     "Schłodzić ok. 10 minut pod zimną wodą – filet będzie bardziej soczysty. Wystudzić w chłodzie."],
+    { title: "Wędzony filet z kurczaka", img: "recipe_image/IMG_2262.JPG.webp?itok=fxLN-bAg" }),
+
+  tradismak("boczek-wedzony-w-zimnym-dymie", "Boczek wędzony w zimnym dymie", "Wieprzowina", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)")],
+    [SAFE.surowe, SAFE.pokojowa],
+    ["Boczek umyć, wykroić chrząstki. Zalać solanką (bez nastrzyku) i peklować 6 dni w chłodzie.",
+     "Osuszyć ręcznikiem i zostawić na noc do obeschnięcia.",
+     "Dzień 1: osuszać ok. 2 godziny (w komorze 30–35°C), potem wędzić ok. 5 godzin w 30°C na zrębkach ze śliwy. W środku nie więcej niż 35°C.",
+     "Dzień 2: 40 minut osuszania i 3 godziny zimnego dymu. Dzień 3: tak samo.",
+     "Odwiesić co najmniej na tydzień w suche, chłodne i przewiewne miejsce (autor poleca dłużej)."],
+    { img: "recipe_image/IMG_20230325_100307~2.jpg.webp?itok=gmzARVNk" }),
+
+  tradismak("boczek-surowy-sekretnie-przyprawiony", "Boczek surowy sekretnie przyprawiony", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)"),
+     ["Przyprawa „Sekretna”", 10, "g", "w oryginale: 3 czubate łyżeczki (10 g) Dobry Smak Sekretna – do obsypania"]],
+    [SAFE.surowe],
+    ["Masa: 1 kg boczku bez skóry i kości.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Boczek peklować 5 dni w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodzie, potem obsypać przyprawą.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–30°C).",
+     "Dni 2 i 3: godzina osuszania i 5 godzin dymu w ok. 30°C.",
+     "Zapakować próżniowo na 2 tygodnie do lodówki – boczek skruszeje i przestanie się „ciągnąć”."],
+    { img: "recipe_image/IMG_2164.JPG.webp?itok=TywV6WSd" }),
+
+  tradismak("szynka-surowa-wedzona-z-czosnkiem-niedzwiedzim", "Szynka surowa z czosnkiem niedźwiedzim", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)"),
+     ["Przyprawa „Sułtańska”", 20, "g", "w oryginale: 3 czubate łyżeczki (20 g) Dobry Smak Sułtańska (czosnek niedźwiedzi, pieprz) – do obtoczenia"]],
+    [SAFE.surowe],
+    ["Masa: 1 kg szynki (dwa kawałki po ok. 0,5 kg).",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Szynkę peklować 6 dni w lodówce.",
+     "Obtoczyć w przyprawie i odwiesić na noc do ocieknięcia w chłodzie.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–30°C).",
+     "Dni 2 i 3: godzina osuszania i 5 godzin dymu w ok. 30°C.",
+     "Zapakować próżniowo na 2 tygodnie do lodówki."],
+    { title: "Szynka surowa wędzona z czosnkiem niedźwiedzim", img: "recipe_image/IMG_2167.JPG.webp?itok=HOYVyOyI" }),
+
+  tradismak("szynka-wedzona-na-zimno", "Szynka wędzona na zimno", "Wieprzowina", 1,
+    [W(1, "w oryginale: 4 szklanki (1 l)"), PEKLO(100, "w oryginale: 12 czubatych łyżeczek (100 g)"),
+     ["Czosnek (ząbki)", 3, "szt"],
+     ["Liść laurowy", 4, "szt", "w oryginale: kilka liści"],
+     ["Ziele angielskie", 6, "szt", "w oryginale: kilka ziaren"]],
+    [SAFE.surowe, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 1 kg szynki (kulka, myszka).",
+     "Peklosmaczek rozpuścić w wodzie, nastrzyknąć szynkę w kilku miejscach.",
+     "Zalać resztą solanki, dodać czosnek, liście i ziele. Peklować 5 dni w chłodzie.",
+     "Osuszyć ręcznikiem i zostawić na noc do obeschnięcia.",
+     "Dzień 1: osuszać ok. 1,5 godziny (w komorze 30–35°C), potem wędzić ok. 6 godzin w 30°C (buk z olchą). W środku nie więcej niż 35°C.",
+     "Dni 2 i 3: godzina osuszania i 5 godzin dymu.",
+     "Przed krojeniem odwiesić na 2 dni w suche, chłodne i przewiewne miejsce."],
+    { img: "recipe_image/20230315_161226.jpg.webp?itok=M2lL-3sU" }),
+
+  tradismak("boczek-wedzony-surowy", "Boczek wędzony surowy", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe],
+    ["Masa: 1 kg boczku bez skóry i kości.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Boczek peklować 5 dni w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodzie.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–30°C).",
+     "Dni 2 i 3: godzina osuszania i 5 godzin dymu w ok. 30°C.",
+     "Zapakować próżniowo na 2 tygodnie do lodówki."],
+    { img: "recipe_image/IMG_2143.JPG.webp?itok=xyatbFhW" }),
+
+  tradismak("poledwiczka-wieprzowa-w-miodzie", "Polędwiczka wieprzowa w miodzie", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l) – do solanki"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)"),
+     ["Miód", 10, "g"],
+     ["Woda do zalewy paprykowej", 0.5, "l", "w oryginale: pół litra"],
+     ["Czosnek gnieciony", 10, "g"],
+     ["Papryka słodka mielona", 5, "g", "w składnikach 5 g, ale w opisie kroków autor pisze 10 g"]],
+    [SAFE.obrobione, SAFE.niskaTemp(62)],
+    ["Peklosmaczek i miód rozpuścić w przegotowanej, zimnej wodzie. Polędwiczki peklować 3 dni w lodówce.",
+     "Odwiesić na 2 godziny w chłodne miejsce.",
+     "W drugiej porcji wody rozmieszać paprykę i czosnek, włożyć polędwiczki na 5 godzin.",
+     "Odwiesić na co najmniej 5 godzin do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny w 60°C z wentylatorem. Kawałki nie mogą się stykać.",
+     "Wędzić 3,5 godziny w 55°C, potem dopiekać w 80°C – autor kończy przy 62°C w środku (ok. godziny).",
+     "Wystudzić przez noc w chłodzie."],
+    { img: "recipe_image/IMG_0823.JPG.webp?itok=wMrTD98p" }),
+
+  tradismak("boczek-wedzony-dopiekany", "Boczek wędzony dopiekany", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.obrobione],
+    ["Masa: 1 kg świeżego boczku ze skórą, bez kości.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Boczek peklować 5 dni w lodówce, całkiem zanurzony.",
+     "Odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny z wentylatorem (termostat na 100°C).",
+     "Wędzić 3 godziny w 50°C.",
+     "Dopiekać w 90°C, aż w środku będzie 72°C (ok. 1,5 godziny). Wystudzić przez noc w chłodzie."],
+    { img: "recipe_image/IMG_0293.JPG.webp?itok=sw0ZRfls" }),
+
+  tradismak("ozory-wieprzowe-wedzone", "Ozory wieprzowe wędzone", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.obrobione],
+    ["Masa: 1 kg ozorów wieprzowych bez ślinianek.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Ozory peklować 4 dni w lodówce.",
+     "Na chwilę zanurzyć we wrzątku i zdjąć skórę. Odwiesić na 2 godziny do ocieknięcia.",
+     "Osuszać 2 godziny w 60°C z wentylatorem; ozory nie mogą się stykać.",
+     "Wędzić 3,5 godziny w 55°C.",
+     "Parzyć w wodzie 80°C, aż w środku będzie 72°C (ok. 40 minut). Wystudzić w chłodzie."],
+    { img: "recipe_image_import/img_0798-470_0.jpg.webp?itok=e6POmy6m" }),
+
+  tradismak("drobiowa-wedzona", "Kiełbasa drobiowa wędzona", "Drób", 1,
+    [["Filet z kurczaka", 0.7, "kg", "w oryginale: 0,7 kg, mielony na sitku 10 mm"],
+     ["Filet z indyka", 0.3, "kg", "w oryginale: 0,3 kg, mielony na sitku 13 mm"],
+     ["Peklosmaczek K", 14, "g", "w oryginale: 2 czubate łyżeczki (14 g); autor dopuszcza zwykłą sól"],
+     ["Przyprawa do kiełbasy szynkowej", 10, "g", "w oryginale: 2 czubate łyżeczki (10 g) Turbo Smak DN „Kiełbasa szynkowa”"],
+     ["Przyprawa „Sekretna”", 4, "g", "w oryginale: 1 czubata łyżeczka (4 g)"],
+     ["Woda (przegotowana, zimna)", 100, "ml"]],
+    [SAFE.drob],
+    ["Masa: 1 kg mięsa razem. Osłonka: białkowa Ø 40 mm, ok. 1,2 m na 1 kg.",
+     "Mięso wymieszać z przyprawami, peklosmaczkiem i wodą, aż farsz będzie kleisty. Odstawić na 12–24 godziny w chłodzie.",
+     "Osłonkę namoczyć pół godziny w ciepłej wodzie, pokroić na odcinki 20–25 cm i zawiązać z jednej strony.",
+     "Nadziać farsz (lejek 35 mm), zawiązać i odwiesić na ok. 12 godzin do osadzenia.",
+     "Osuszać ok. 2,5 godziny z wentylatorem (termostat na 100°C), aż powierzchnia będzie sucha.",
+     "Wędzić 3 godziny w 65°C, przekładając kije.",
+     "Piec w 100°C, aż w środku będzie 72°C (ok. godziny). Wystudzić w chłodzie."],
+    { title: "Drobiowa wędzona", img: "recipe_image/20211017_104922_0.jpg.webp?itok=1USHIoS-" }),
+
+  tradismak("wedzony-udziec-z-indyka", "Wędzony udziec z indyka", "Drób", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.drob],
+    ["Masa: 1 kg udźca z indyka bez kości. Na blogu ten sam przepis jest dwa razy – w aplikacji jest jeden.",
+     "Wykroić kość i chrząstki. Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie, udziec peklować 5 dni w lodówce.",
+     "Włożyć mięso do siatki wędliniarskiej.",
+     "Najpierw parzyć w wodzie ok. 80°C, aż w środku będzie 72°C (ok. godziny na 1 kg).",
+     "Osuszać 2 godziny w 50°C z wentylatorem.",
+     "Wędzić 3 godziny w 50°C. Wystudzić w chłodzie."],
+    { img: "recipe_image_import/img_1847-470_0.jpg.webp?itok=Gpq_RWFe" }),
+
+  tradismak("kurczak-wedzony-w-przyprawach", "Kurczak wędzony w przyprawach", "Drób", 2,
+    [["Przyprawa pikantna z papryką", 30, "g", "w oryginale: 4 łyżeczki (30 g) PdP Red-spice pikantny (z solą) – do obsypania"],
+     ["Przyprawa bulionowa", 20, "g", "w oryginale: ok. 3 łyżeczki (20 g) PdP Smaczuś (z solą) – do wody"],
+     ["Marchewka", 1, "szt", "średnia"], ["Pietruszka (korzeń)", 1, "szt", "średnia"],
+     ["Seler", 1, "szt", "w oryginale: kawałek selera"],
+     ["Ziele angielskie", 5, "szt"], ["Liść laurowy", 3, "szt", "w oryginale: 2–3 listki"]],
+    [SAFE.drob],
+    ["Masa: cała tuszka kurczaka, ok. 2 kg. Kurczak nie jest peklowany.",
+     "Kurczaka oczyścić z tłuszczu i luźnej skóry, obciąć końcówki skrzydeł, związać nogi.",
+     "Włożyć do garnka z warzywami, liśćmi i zielem, zalać wodą, dodać przyprawę bulionową.",
+     "Po zagotowaniu zmniejszyć ogień i parzyć w ok. 85°C, aż w środku będzie 80°C.",
+     "Wyjąć, obsypać przyprawą paprykową i studzić kilka godzin.",
+     "Powiesić na hakach pod skrzydłami, osuszać ok. godziny z wentylatorem (termostat na 100°C).",
+     "Wędzić ok. 4 godziny w 60°C przy przymkniętym do połowy kominku. Jeść od razu albo na zimno."],
+    { img: "recipe_image_import/sam_4469-470_0.jpg.webp?itok=P0aI5WKj" }),
+
+  tradismak("poledwiczki-lososiowe-podsuszane", "Polędwiczki łososiowe podsuszane", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe],
+    ["Masa: 1 kg polędwiczek wieprzowych.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Polędwiczki peklować 5 dni w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodzie.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–35°C).",
+     "Po 24 godzinach w chłodzie: godzina osuszania i 7 godzin dymu w ok. 30°C.",
+     "Odwiesić na 7 dni w chłodne, przewiewne miejsce do podsuszenia."],
+    { img: "recipe_image_import/img_2048-470_0.jpg.webp?itok=gH-CIb9Q" }),
+
+  tradismak("poledwica-lososiowa-w-przyprawach", "Polędwica łososiowa w przyprawach", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)"),
+     ["Przyprawa „Sułtańska”", 20, "g", "w oryginale: 3 czubate łyżeczki (20 g) Dobry Smak Sułtańska – do obsypania"]],
+    [SAFE.surowe],
+    ["Masa: 1 kg schabu bez kości, z którego zdjęto mizdrę.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Schab peklować 6 dni w lodówce.",
+     "Obsypać przyprawą i odwiesić na noc do ocieknięcia w chłodzie.",
+     "Dzień 1: osuszać 2 godziny w 40°C, potem wędzić 7 godzin bez grzania (ok. 25–35°C).",
+     "Po 24 godzinach w chłodzie: godzina osuszania i 7 godzin dymu w ok. 30°C.",
+     "Odwiesić na 7 dni w chłodne, przewiewne miejsce."],
+    { img: "recipe_image_import/img_2022-470_0.jpg.webp?itok=l2ouYfNg" }),
+
+  tradismak("szynka-winna", "Szynka winna", "Wieprzowina", 1,
+    [["Woda do nastrzyku", 200, "ml", "w oryginale: 1 szklanka (200 ml)"],
+     ["Peklosmaczek W do nastrzyku", 27, "g", "w oryginale: 3 czubate łyżeczki (27 g)"],
+     ["Czerwone wino wytrawne", 250, "ml"],
+     ["Peklosmaczek W do zalewy z winem", 50, "g", "w oryginale: 6 czubatych łyżeczek (50 g)"],
+     ["Ziele angielskie", 5, "szt"], ["Liść laurowy", 2, "szt"]],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Z wody i peklosmaczku zrobić solankę i nastrzyknąć nią szynkę w kilku miejscach.",
+     "Drugą porcję peklosmaczku rozpuścić w winie, dolać resztę solanki z nastrzyku, dodać ziele i liście.",
+     "Szynkę peklować w tej zalewie 5 dni w chłodzie (całkiem zanurzoną).",
+     "Osuszyć, naciągnąć siatkę i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 40–50°C).",
+     "Wędzić ok. 2,5 godziny w 60°C na zrębkach z czereśni (pierwsze pół godziny z otwartym kominkiem).",
+     "Piec 40 minut w 90°C, potem w 120°C, aż w środku będzie 72°C. Odwiesić na noc w chłodne miejsce."],
+    { img: "recipe_image_import/sam_1798-470_0.jpg.webp?itok=_ZspxqOp" }),
+
+  tradismak("szynka-dolna-zrazowa", "Szynka dolna zrazowa", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2 szklanki (0,6 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)"),
+     ["Przyprawa paprykowa pikantna", 14, "g", "w oryginale: 8 łyżeczek (14 g) PdP-VEGA Paprykowa – pikantna"],
+     ["Przyprawa „Sekretna”", 15, "g", "Dobry Smak Sekretna"],
+     ["Ziele angielskie", 10, "szt", "w oryginale: ok. 1 g (10 ziaren)"],
+     ["Liść laurowy", 3, "szt", "w oryginale: 2–3 liście"],
+     ["Czosnek (ząbki)", 4, "szt", "w oryginale: ok. 4 ząbki"]],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Przyprawy (bez czosnku i peklosmaczku) zagotować w wodzie, wystudzić, dodać czosnek na 2 godziny.",
+     "Rozpuścić peklosmaczek i przecedzić.",
+     "Szynkę oczyścić tak, żeby był zwarty kawałek. Nastrzyknąć co 3–4 cm, zalać resztą solanki, przyprawy na wierzch. Peklować 5 dni w lodówce.",
+     "Osuszyć i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 2,5 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić 3 godziny w 60°C (buk z olchą), dosypać śliwę i wędzić godzinę w 80°C.",
+     "Piec w 110°C, aż w środku będzie 68°C (ok. godziny). Studzić 24 godziny."],
+    { img: "recipe_image_import/sam_4925-470_0.jpg.webp?itok=wDcmR6Q7" }),
+
+  tradismak("filet-z-indyka", "Filet z indyka w przyprawach", "Drób", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(90, "w oryginale: 10 czubatych łyżeczek (90 g)"),
+     ["Przyprawa czosnkowo-paprykowa", 20, "g", "w oryginale: 5 czubatych łyżeczek (20 g) Turbo Smak AN"],
+     ["Przyprawa „Sekretna”", 15, "g", "w oryginale: 5 czubatych łyżeczek (15 g); w opisie kroków autor jej nie używa"],
+     ["Ziele angielskie", 10, "szt", "w oryginale: ok. 1 g (10 ziaren)"],
+     ["Liść laurowy", 3, "szt", "w oryginale: 2–3 liście"],
+     ["Czosnek (ząbki)", 4, "szt", "w oryginale: ok. 4 ząbki"]],
+    [SAFE.drob, "Autor po włożeniu do siatki zostawia filet na 2 godziny w temperaturze pokojowej – drób lepiej trzymać w chłodzie."],
+    ["Masa: 1 kg (jedna podwójna pierś z indyka).",
+     "Przyprawę, ziele i liście zagotować w wodzie, wystudzić, dodać czosnek na 2 godziny, rozpuścić peklosmaczek.",
+     "Pierś oczyścić z kości i błon, ponakłuwać, zalać solanką i chwilę masować. Peklować 3 dni w lodówce.",
+     "Osuszyć, uformować kulę i włożyć do siatki Ø 160 mm (przez rurę 100 mm).",
+     "Osuszać ok. 3 godziny z wentylatorem (termostat na 100°C).",
+     "Wędzić 2 godziny w 60°C (pierwsze pół godziny przy otwartym kominku).",
+     "Parzyć w wodzie ok. 75°C, aż w środku będzie 72°C. Odwiesić na noc w chłodne miejsce."],
+    { title: "Filet z indyka", img: "recipe_image_import/sam_4806-470_0.jpg.webp?itok=tXUNbsib" }),
+
+  tradismak("poledwica-lososiowa", "Polędwica łososiowa jednodniowa", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe, "Autor podkreśla: w wyrobie nie może być więcej niż 40°C – sprawdzaj sondą."],
+    ["Masa: 1 kg schabu bez kości. Wersja z jednym dniem wędzenia (inna niż „Polędwica łososiowa”).",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Schab peklować 5 dni w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 4 godziny w 50°C z wentylatorem.",
+     "Wędzić 7 godzin bez grzania, przy otwartym kominku (ok. 35–40°C). Na koniec w środku ok. 35°C.",
+     "Wystudzić przez noc w chłodnym, przewiewnym miejscu."],
+    { title: "Polędwica łososiowa", img: "recipe_image_import/img_1833-470_0.jpg.webp?itok=lqMh4WOs" }),
+
+  tradismak("boczek-paprykowy", "Boczek paprykowy", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2 szklanki (0,6 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)"),
+     ["Przyprawa paprykowa pikantna", 14, "g", "w oryginale: 8 łyżeczek (14 g) PdP-VEGA Paprykowa – pikantna"],
+     ["Przyprawa „Sekretna”", 15, "g", "Dobry Smak Sekretna"],
+     ["Ziele angielskie", 10, "szt", "w oryginale: ok. 1 g (10 ziaren)"],
+     ["Liść laurowy", 3, "szt", "w oryginale: 2–3 liście"],
+     ["Czosnek (ząbki)", 4, "szt", "w oryginale: ok. 4 ząbki"]],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 1 kg boczku bez kości.",
+     "Przyprawy (bez czosnku i peklosmaczku) zagotować w wodzie, wystudzić, dodać czosnek na 2 godziny.",
+     "Rozpuścić peklosmaczek i przecedzić.",
+     "Nastrzyknąć boczek co 3–4 cm, zalać resztą solanki, przyprawy na wierzch. Peklować 5 dni w lodówce.",
+     "Osuszyć i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 2,5 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 3 godziny w 60°C (buk z olchą), potem godzinę w 80°C.",
+     "Piec w 110°C, aż w środku będzie 72°C. Studzić 24 godziny."],
+    { img: "recipe_image_import/sam_4914-470_0.jpg.webp?itok=rAkETxA-" }),
+
+  tradismak("wiejski-boczek", "Wiejski boczek", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2 szklanki (0,6 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)"),
+     ["Przyprawa do kiełbasy wiejskiej", 12, "g", "Turbo Smak EN „Kiełbasa wiejska”"],
+     ["Ziele angielskie", 10, "szt", "w oryginale: ok. 1 g (10 ziaren)"],
+     ["Liść laurowy", 3, "szt", "w oryginale: 2–3 liście"],
+     ["Czosnek (ząbki)", 4, "szt", "w oryginale: 3–4 ząbki"]],
+    [SAFE.obrobione, SAFE.nastrzyk],
+    ["Masa: 1 kg boczku bez kości.",
+     "Przyprawy (bez czosnku i peklosmaczku) zagotować w wodzie, wystudzić, dodać czosnek na 2 godziny.",
+     "Rozpuścić peklosmaczek i przecedzić (żeby nie zatkać igły).",
+     "Nastrzyknąć boczek co 3–4 cm, zalać resztą solanki, przyprawy na wierzch. Peklować 5 dni w lodówce.",
+     "Osuszyć i powiesić na noc w chłodnej piwnicy.",
+     "Osuszać ok. 2,5 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 3 godziny w 60°C (buk z olchą), potem godzinę w 80°C.",
+     "Piec w 110°C, aż w środku będzie 72°C. Wystudzić w chłodzie."],
+    { img: "recipe_image_import/sam_0861-470_1.jpg.webp?itok=ZufZcC4d" }),
+
+  tradismak("szynka-wieprzowa-dopiekana", "Szynka wieprzowa dopiekana", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.obrobione, SAFE.nastrzyk],
+    ["Masa: 1 kg szynki („kulki”).",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Nastrzyknąć szynkę strzykawką.",
+     "Włożyć do reszty solanki i peklować 4 doby w lodówce.",
+     "Włożyć do siatki i odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny z wentylatorem (termostat na 100°C).",
+     "Wędzić 4 godziny w 50°C.",
+     "Dopiekać w 90°C, aż w środku będzie 68°C (ok. 1,5 godziny). Wystudzić w chłodzie."],
+    { img: "recipe_image_import/img_0864-470_0.jpg.webp?itok=ZDIwJD_6" }),
+
+  tradismak("pasztet-drobiowy-wedzony", "Pasztet drobiowy wędzony", "Drób", 4,
+    [["Sól kuchenna", 50, "g", "w oryginale: 6 czubatych łyżeczek (50 g)"],
+     ["Cebula", 200, "g"],
+     ["Przyprawa do pasztetu", 30, "g", "w oryginale: 8 czubatych łyżeczek (30 g) Turbo Smak FN „Pasztet Kogutek”"],
+     ["Liść laurowy", 4, "szt", "w oryginale: kilka listków"],
+     ["Ziele angielskie", 6, "szt", "w oryginale: kilka ziaren"],
+     ["Marchewka", 1, "szt", "średnia"], ["Seler (korzeń)", 1, "szt", "średni"], ["Pietruszka (korzeń)", 1, "szt", "średnia"],
+     ["Rosół z gotowania", 250, "ml", "w oryginale: 1 szklanka"]],
+    [SAFE.drob, "Po parzeniu pasztet jest już gotowy; wędzenie na zimno dodaje tylko smaku. Do wędzenia wkładać go wystudzonego i trzymać potem w lodówce."],
+    ["Masa: 4 kg udek drobiowych (po ugotowaniu i obraniu wychodzi ok. 2 kg mięsa). Osłonka: ok. 2 m jelit wołowych 43/46.",
+     "Udka gotować z liśćmi, zielem i warzywami do miękkości (ok. 1,5 godziny).",
+     "Mięso od razu, na gorąco, oddzielić od kości i zemleć razem ze skórą na sitku 2,5 mm; zemleć też cebulę.",
+     "Dodać sól, przyprawę i szklankę rosołu, dokładnie wymieszać i nadziać w jelita.",
+     "Parzyć w wodzie 80°C, aż w środku będzie 72°C (ok. 20 minut). Opłukać gorącą wodą z tłuszczu.",
+     "Studzić 12 godzin w chłodnym, przewiewnym miejscu.",
+     "Osuszać 2 godziny w 30°C z wentylatorem, potem wędzić 5 godzin w 30°C przy otwartym kominku. Wystudzić."],
+    { img: "recipe_image_import/img_1657-470_0.jpg.webp?itok=Jcy1wq-b" }),
+
+  tradismak("poledwiczka-wieprzowa-dopiekana", "Polędwiczka wieprzowa dopiekana", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.obrobione, SAFE.niskaTemp(62)],
+    ["Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Polędwiczki peklować 3 doby w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny w 60°C z wentylatorem; kawałki nie mogą się stykać.",
+     "Wędzić 3,5 godziny w 55°C.",
+     "Dopiekać w 80°C – autor kończy przy 62°C w środku (ok. godziny). Wystudzić przez noc w chłodzie."],
+    { img: "recipe_image_import/img_0571-470_0.jpg.webp?itok=Y2HTVXOK" }),
+
+  tradismak("zeberka-wedzone-surowe", "Żeberka wędzone surowe", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe, "Te żeberka nie są dopiekane – najlepiej używać ich do gotowania (zupy, kapusta), a nie jeść na surowo."],
+    ["Masa: 1 kg świeżych żeberek.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Żeberka peklować 4 dni w lodówce, całkiem zanurzone.",
+     "Odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny z wentylatorem (termostat na 100°C).",
+     "Wędzić 4 godziny w 50°C.",
+     "Studzić 5 godzin w chłodzie, potem pakować i mrozić."],
+    { img: "recipe_image_import/img_1646-470_0.jpg.webp?itok=4LiUAncf" }),
+
+  tradismak("karkowka-pieczona", "Karkówka pieczona w wędzarni", "Wieprzowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.obrobione, SAFE.nastrzyk],
+    ["Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Nastrzyknąć karkówkę strzykawką.",
+     "Włożyć do reszty solanki i peklować 5 dni w lodówce.",
+     "Włożyć do siatki i odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny z wentylatorem (termostat na 100°C).",
+     "Wędzić 4 godziny w 50°C.",
+     "Dopiekać w 90°C, aż w środku będzie 72°C (ok. 2 godziny). Wystudzić w chłodzie."],
+    { title: "Karkówka pieczona", img: "recipe_image_import/img_1481-470_0.jpg.webp?itok=Sl7mU_kd" }),
+
+  tradismak("halibut-wedzony", "Halibut wędzony", "Ryby", 1,
+    [W(1, "w oryginale: 1 l"), ["Sól kamienna niejodowana", 70, "g", "w oryginale: 70 g (ok. 5 łyżeczek)"],
+     ["Przyprawa warzywna", 15, "g", "w oryginale: ok. 3 łyżeczki (15 g) PdP-VEGA Jarska"]],
+    [SAFE.rybaCieplo],
+    ["Masa: 1 kg halibuta pokrojonego w dzwonki.",
+     "Sól i przyprawę wymieszać z wodą. Zalać rybę i trzymać 12 godzin w lodówce.",
+     "Opłukać, osuszyć i rozłożyć na kratce na ok. 2 godziny w przewiewnym miejscu.",
+     "Osuszać ok. godziny z wentylatorem (w komorze ok. 45–50°C).",
+     "Wędzić ok. 3 godziny w 60°C na zrębkach z jabłoni, potem 30 minut w 90°C.",
+     "Wystudzić w chłodnym miejscu."],
+    { img: "recipe_image_import/sam_0704-470_0.jpg.webp?itok=RqywvYr9" }),
+
+  tradismak("losos-wedzony-na-zimno", "Łosoś wędzony na zimno", "Ryby", 1,
+    [["Sól kamienna niejodowana", 100, "g", "w oryginale: 100 g (ok. 7 łyżek)"],
+     ["Cukier", 100, "g", "w oryginale: 100 g (ok. 8 łyżek)"],
+     ["Przyprawa kolonialna pikantna", 20, "g", "w oryginale: ok. 6 łyżeczek (20 g) PdP-VEGA Kolonialna – pikantna"]],
+    [SAFE.rybaZimno],
+    ["Masa: 1 kg filetu z łososia.",
+     "Sól, cukier i przyprawę wymieszać, natrzeć filet, zawinąć w folię i trzymać 24 godziny w lodówce.",
+     "Obmyć z przypraw i dokładnie osuszyć.",
+     "Ułożyć na kratce skórą do dołu. Osuszać ok. 2,5 godziny z wentylatorem przy otwartym kominku – w komorze nie więcej niż 25°C.",
+     "Wędzić 8 godzin w ok. 25°C (buk z olchą) i odłożyć na 24 godziny do lodówki.",
+     "Drugiego dnia wędzić jeszcze 8 godzin w ok. 20–25°C (jabłoń), bez osuszania.",
+     "Studzić 12 godzin w lodówce."],
+    { img: "recipe_image_import/sam_0683-470_0.jpg.webp?itok=5X9LW7Tz" }),
+
+  tradismak("zeberka-miesne-wedzone", "Żeberka mięsne wędzone", "Wieprzowina", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)")],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 1 kg żeberek wieprzowych „extra mięsnych”.",
+     "Z wody i peklosmaczku zrobić solankę, nastrzyknąć żeberka w najgrubszych miejscach.",
+     "Zalać resztą solanki i peklować 5 dni w chłodzie.",
+     "Osuszyć i zostawić na noc do ocieknięcia.",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 3 godziny w 60°C (buk z olchą), potem godzinę w 80°C.",
+     "Piec w 100°C, aż w środku będzie 72°C (ok. godziny). Wystudzić."],
+    { title: "Żeberka mięsne, wędzone", img: "recipe_image_import/sam_0449-470_0.jpg.webp?itok=kTc6TsUQ" }),
+
+  tradismak("filety-z-kaczki-surowe-wedzone", "Filety z kaczki surowe wędzone", "Drób", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.drobSurowy, "Autor sam pisze, że dla pełnego bezpieczeństwa filety najlepiej po wędzeniu sparzyć."],
+    ["Masa: 1 kg piersi z kaczki.",
+     "Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Filety peklować 3 doby w lodówce.",
+     "Włożyć po dwa do siatki, skórą na zewnątrz, i odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny w 50°C z wentylatorem.",
+     "Wędzić 12 godzin w ok. 35°C (w wyrobie ok. 30°C).",
+     "Wystudzić przez noc w chłodzie."],
+    { img: "recipe_image_import/img_0086-470_0.jpg.webp?itok=Mx04iXb-" }),
+
+  tradismak("karczek-wedzony", "Karczek wędzony", "Wieprzowina", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)")],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 1 kg karkówki bez kości.",
+     "Z wody i peklosmaczku zrobić solankę, nastrzyknąć karkówkę co 3–4 cm.",
+     "Zalać resztą solanki i peklować 6 dni w chłodzie.",
+     "Osuszyć, naciągnąć siatkę (przez rurę 100 mm) i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 2,5 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 3 godziny w 60°C (buk z olchą), dosypać śliwę i wędzić godzinę w 80°C.",
+     "Piec w 110°C, aż w środku będzie 70°C (ok. godziny). Studzić 24 godziny."],
+    { img: "recipe_image_import/sam_0049-470.jpg.webp?itok=Fc8NMN9a" }),
+
+  tradismak("ligawa-wolowa", "Ligawa wołowa", "Wołowina", 1,
+    [W(0.5, "w oryginale: 2 szklanki (0,5 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)"),
+     ["Ziele angielskie", 6, "szt", "w oryginale: kilka ziaren"],
+     ["Liść laurowy", 4, "szt", "w oryginale: kilka listków"]],
+    [SAFE.obrobione, SAFE.nastrzyk],
+    ["Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie, nastrzyknąć ligawę strzykawką.",
+     "Włożyć do reszty solanki z zielem i liśćmi i peklować 4 doby w lodówce.",
+     "Włożyć do siatki i odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 2 godziny z wentylatorem (termostat na 100°C).",
+     "Wędzić 4 godziny w 50°C.",
+     "Prosto z wędzarni parzyć w wodzie 80°C, aż w środku będzie 72°C (ok. 1,5 godziny). Wystudzić."],
+    { img: "recipe_image_import/img_0117-470_0.jpg.webp?itok=NvHUzDal" }),
+
+  tradismak("poledwiczki-wieprzowe", "Polędwiczki wieprzowe surowe wędzone", "Wieprzowina", 1,
+    [W(0.6, "w oryginale: 2,5 szklanki (0,6 l)"), PEKLO(52, "w oryginale: 5 czubatych łyżeczek (52 g)")],
+    [SAFE.surowe, "Autor podkreśla: w wyrobie nie może być więcej niż 40°C – sprawdzaj sondą."],
+    ["Peklosmaczek rozpuścić w przegotowanej, zimnej wodzie. Polędwiczki peklować 3 doby w lodówce.",
+     "Odwiesić na noc do ocieknięcia w chłodzie.",
+     "Osuszać 4 godziny w 50°C z wentylatorem; kawałki nie mogą się stykać.",
+     "Wędzić 7 godzin bez grzania, przy otwartym kominku (ok. 35–40°C). Na koniec w środku ok. 37°C.",
+     "Wystudzić przez noc w chłodnym, przewiewnym miejscu."],
+    { title: "Polędwiczki wieprzowe", img: "recipe_image_import/img_20180921_172437-470_0.jpg.webp?itok=w67q2MHj" }),
+
+  tradismak("poledwica-sliwkowa", "Polędwica śliwkowa", "Wieprzowina", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)")],
+    [SAFE.surowe, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 1 kg schabu bez kości. Drewno: śliwa – daje bordowy kolor i słodko-gorzki posmak.",
+     "Z wody i peklosmaczku zrobić solankę, nastrzyknąć schab w kilku miejscach.",
+     "Zalać resztą solanki i peklować 5 dni w chłodzie.",
+     "Osuszyć i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 5 godzin w 30°C – w środku nie więcej niż ok. 40°C. Odwiesić w chłodne miejsce.",
+     "Drugiego dnia wędzić jeszcze 4 godziny w ok. 35°C."],
+    { img: "recipe_image_import/sam_0017-470_0.jpg.webp?itok=jYEfB0FW" }),
+
+  tradismak("boczek-rolowany", "Boczek rolowany", "Wieprzowina", 1.5,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(90, "w oryginale: 10 czubatych łyżeczek (90 g)"),
+     ["Przyprawa paprykowa", 20, "g", "w oryginale: 4 czubate łyżeczki (20 g) PdP-VEGA Paprykowa – do obsypania"]],
+    [SAFE.obrobione, SAFE.pokojowa],
+    ["Masa: 1,5 kg boczku bez kości i skóry. Siatka do wędlin Ø 160 mm.",
+     "Boczek oczyścić z kości i chrząstek. Z wody i peklosmaczku zrobić solankę, boczek ponakłuwać.",
+     "Peklować 4 dni w chłodzie, całkiem zanurzony.",
+     "Osuszyć, od strony żeber obsypać przyprawą, mocno zrolować i włożyć do siatki. Zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 2,5 godziny w 60°C (pierwsze pół godziny przy otwartym kominku), do słomkowego koloru.",
+     "Piec 40 minut w 90°C, potem w 120°C, aż w środku będzie 72°C. Odwiesić na noc w chłodne miejsce."],
+    { img: "recipe_image_import/sam_9002-470.jpg.webp?itok=OcKz90LD" }),
+
+  tradismak("baleron-wedzony-pieczony", "Baleron wędzony pieczony", "Wieprzowina", 2.5,
+    [W(1.25, "w oryginale: 5 szklanek (1,25 l)"), PEKLO(138, "w oryginale: 15 czubatych łyżeczek (138 g)")],
+    [SAFE.obrobione, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 2,5 kg karczku. Osłonka: kątnica wołowa i ok. 40 cm siatki „retro”.",
+     "Dzień wcześniej kątnicę przepłukać, oczyścić z łoju i namoczyć w letniej wodzie.",
+     "Z wody i peklosmaczku zrobić solankę, nastrzyknąć karczek i zalać resztą solanki. Autor nie podaje, ile dni peklować – w podobnych przepisach na blogu to 5–6 dni w lodówce.",
+     "Osuszyć, przez rurę 100 mm włożyć do kątnicy, zawiązać i naciągnąć siatkę. Zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 2,5 godziny w 60°C (pierwsze pół godziny przy otwartym kominku).",
+     "Piec 40 minut w 90°C, potem w 120°C, aż w środku będzie 72°C. Odwiesić na noc w chłodne miejsce."],
+    { title: "Baleron wędzony - pieczony", img: "recipe_image_import/sam_8120-470_1.jpg.webp?itok=NjYbxSf0" }),
+
+  tradismak("kolorowa-poledwica", "Kolorowa polędwica", "Wieprzowina", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)"),
+     ["Przyprawa „Jager mix”", 40, "g", "w oryginale: 7 czubatych łyżeczek (40 g, cała torebka) Dobry Smak Jager mix – do obsypania"]],
+    [SAFE.surowe, SAFE.nastrzyk, SAFE.pokojowa],
+    ["Masa: 1 kg schabu bez kości.",
+     "Z wody i peklosmaczku zrobić solankę, nastrzyknąć schab w kilku miejscach.",
+     "Zalać resztą solanki i peklować 5 dni w chłodzie.",
+     "Osuszyć, równo obsypać przyprawą i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 6 godzin w 30°C przy przymkniętym do połowy kominku – w środku nie więcej niż 35°C.",
+     "Przed krojeniem odwiesić w chłodne, przewiewne miejsce."],
+    { img: "recipe_image_import/sam_7993-470_1.jpg.webp?itok=3Ez5UBKs" }),
+
+  tradismak("filet-z-indyka-0", "Filet z indyka klasyczny", "Drób", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(90, "w oryginale: 10 czubatych łyżeczek (90 g)")],
+    [SAFE.drob, "Autor zostawia filet na noc w temperaturze pokojowej – drób lepiej trzymać w chłodzie."],
+    ["Masa: 1 kg (jedna podwójna pierś z indyka).",
+     "Pierś oczyścić z kości i błon, ponakłuwać. Zalać solanką z wody i peklosmaczku i peklować 2 dni w lodówce.",
+     "Osuszyć, uformować kulę i włożyć do siatki Ø 160 mm (przez rurę 100 mm).",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 2 godziny w 60°C (pierwsze pół godziny przy otwartym kominku).",
+     "Parzyć w wodzie ok. 75°C, aż w środku będzie 72°C. Odwiesić na noc w chłodne miejsce."],
+    { title: "Filet z indyka", img: "recipe_image_import/sam_8197_1-470_0.jpg.webp?itok=nJRh3BCc" }),
+
+  tradismak("chipsy-schabowe", "Chipsy schabowe", "Wieprzowina", 1,
+    [["Przyprawa pikantna z papryką", 50, "g", "w oryginale: 3 płaskie łyżki (50 g) PdP VEGA Red-Spice pikantny (z solą)"],
+     ["Przyprawa paprykowa pikantna", 35, "g", "w oryginale: 3 płaskie łyżki (35 g) PdP VEGA Paprykowa pikantna"],
+     ["Przyprawa korzenna pikantna", 15, "g", "w oryginale: 1 płaska łyżka (15 g) PdP VEGA Korzenna pikantna"],
+     ["Przyprawa prowansalska pikantna", 10, "g", "w oryginale: 1 płaska łyżka (10 g) PdP Vega Prowansalska pikantna"],
+     ["Olej", 4, "lyzka"]],
+    ["⚠ Bezpieczeństwo: mięso nie jest peklowane – bezpieczeństwo dają tu cienkie plastry, suszenie i podpiekanie. Plastry muszą być całkiem suche i przypieczone. Przechowywać w chłodnym, suchym miejscu (najlepiej w lodówce) i zjeść w ciągu kilku dni."],
+    ["Masa: 1 kg schabu bez kości.",
+     "Schab podmrozić kilka godzin w zamrażarce, aż stwardnieje, i pokroić na plasterki 2–3 mm.",
+     "Rozmrożone plastry delikatnie wymieszać z olejem i przyprawami. Na noc do lodówki.",
+     "Ułożyć plastry na kratkach tak, żeby na siebie nie nachodziły.",
+     "Suszyć ok. 2 godziny z wentylatorem (termostat na 100°C, kominek otwarty).",
+     "Wędzić ok. godziny w 60°C, potem podpiec ok. 40 minut w 90°C.",
+     "Studzić ok. 3 godziny przy uchylonych drzwiach, odsączyć tłuszcz na ręczniku papierowym."],
+    { img: "recipe_image_import/sam_8443-470.jpg.webp?itok=le0WQ7y7" }),
+
+  tradismak("golonka-indycze-wedzone-w-przyprawach", "Golonka indycze wędzone w przyprawach", "Drób", 1,
+    [W(0.7, "w oryginale: ok. 3 szklanki (0,7 l)"), ["Peklosmaczek K", 80, "g", "w oryginale: 1 torebka (80 g)"],
+     ["Żółtko", 2, "szt", "do posmarowania przed obsypaniem"],
+     ["Przyprawa paprykowa", 40, "g", "w oryginale: 1 torebka (40 g) PdP Vega Paprykowa – do obsypania"]],
+    [SAFE.drob, "Golonka są wędzone już po parzeniu, ale obsypka jest na surowym żółtku – używaj jajek z pewnego źródła i trzymaj gotowy wyrób w lodówce."],
+    ["Masa: ok. 1 kg golonek indyczych.",
+     "Obciąć zwisającą skórę. Peklosmaczek K rozpuścić w przegotowanej, zimnej wodzie.",
+     "Nastrzyknąć golonka, zalać resztą solanki i zostawić na 24 godziny w chłodzie.",
+     "Parzyć w wodzie ok. 80°C, aż w środku będzie 72°C. Ostudzić.",
+     "Posmarować rozbełtanym żółtkiem, obsypać przyprawą i zostawić na noc w chłodzie do obeschnięcia.",
+     "Osuszać ok. 2 godziny z wentylatorem (w komorze ok. 35°C).",
+     "Wędzić ok. 3 godziny w 40°C. Można jeść od razu."],
+    { img: "recipe_image_import/sam_7961-470.jpg.webp?itok=-0rJrD45" }),
+
+  tradismak("poledwica-wieprzowa-kolonialna-na-zimno", "Polędwica wieprzowa kolonialna na zimno", "Wieprzowina", 1,
+    [W(0.7, "w oryginale: 3 szklanki (0,7 l)"), PEKLO(55, "w oryginale: 6 czubatych łyżeczek (55 g)"),
+     ["Przyprawa kolonialna", 40, "g", "w oryginale: 7 czubatych łyżeczek (40 g) PDP VEGA Kolonialna – do obsypania"],
+     ["Żółtko", 1, "szt", "do posmarowania przed obsypaniem"]],
+    [SAFE.surowe, SAFE.nastrzyk, SAFE.pokojowa, "Obsypka jest na surowym żółtku, a wyrób nie jest pieczony – używaj tylko jajek z pewnego źródła."],
+    ["Masa: 1 kg schabu bez kości.",
+     "Z wody i peklosmaczku zrobić solankę, nastrzyknąć schab w kilku miejscach.",
+     "Zalać resztą solanki i peklować 5 dni w chłodzie.",
+     "Osuszyć, posmarować żółtkiem, obsypać przyprawą i zostawić na noc do obeschnięcia.",
+     "Osuszać ok. 3 godziny z wentylatorem (w komorze ok. 30–35°C).",
+     "Wędzić ok. 5 godzin w 30°C przy przymkniętym do połowy kominku – w środku nie więcej niż 35°C.",
+     "Przed krojeniem odwiesić w chłodne, przewiewne miejsce."],
+    { title: "Polędwica wieprzowa kolonialna „na zimno”", img: "recipe_image_import/sam_7991_1-470.jpg.webp?itok=uXKwtbuq" }),
+
+  tradismak("przepis-na-szynke-wedzona-gotowana", "Szynka wędzona gotowana", "Wieprzowina", 4,
+    [["Woda do solanki", 1.2, "l", "przegotowana"], PEKLO(300, "w oryginale: 300 g"),
+     ["Woda do wywaru", 1.5, "l"], ["Liść laurowy", 10, "szt", "w oryginale: 10 szt. (2 g) – do wywaru"],
+     ["Ziele angielskie", 40, "szt", "w oryginale: 40 ziaren (5 g) – do wywaru"],
+     ["Czosnek (główka)", 1, "szt", "w oryginale: 1 główka – do wywaru"],
+     ["Sól kuchenna do wody przy gotowaniu", 100, "g", "w oryginale: 11 czubatych łyżeczek (100 g) na ok. 5 l wody"]],
+    [SAFE.obrobione, SAFE.nastrzyk],
+    ["Masa: autor podaje 3–5 kg szynki bez kości – przyjęto 4 kg. Do gotowania jeszcze ok. 5 l wody, 10 liści laurowych i garść ziela.",
+     "Liście i połamane ziele gotować ok. 15 minut w 1,5 l wody, przestudzić, dodać przeciśnięty czosnek na godzinę, przecedzić (miazgę zachować). Uzupełnić wodą do 1,5 l.",
+     "Peklosmaczek rozpuścić w 1,2 l wody, dolać wywar i wystudzić.",
+     "Szynkę nastrzyknąć (ok. 10 razy), posmarować miazgą z wywaru, zalać solanką i przycisnąć talerzem. Peklować 4 dni w lodówce.",
+     "Opłukać, uformować, obwiązać (albo siatka „retro”) i powiesić na ok. 12 godzin w chłodnej piwnicy.",
+     "Osuszać 1–4 godziny bez dymu, aż powierzchnia będzie sucha i szorstka.",
+     "Wędzić ok. 3 godziny (autor: w wędzarko-grillu, do 80°C, najwyżej 110°C) – szynka ma być uwędzona, ale jeszcze surowa.",
+     "Gotować w osolonej wodzie z liśćmi i zielem w 80–90°C, aż w środku będzie 72°C. Opłukać gorącą, potem zimną wodą i wystudzić w chłodzie."],
+    { title: "Przepis na szynkę wędzoną, gotowaną", img: "recipe_image_import/szynka_470_315_1.jpg.webp?itok=gwWYwceJ" }),
+
+  tradismak("baleron-wedzony-gotowany", "Baleron wędzony gotowany", "Wieprzowina", 4,
+    [["Woda do solanki", 1.1, "l", "przegotowana"], PEKLO(450, "w oryginale: 450 g"),
+     ["Woda do wywaru", 1.5, "l"], ["Liść laurowy", 10, "szt", "w oryginale: 10 szt. (2 g) – do wywaru"],
+     ["Ziele angielskie", 40, "szt", "w oryginale: 40 ziaren (5 g) – do wywaru"],
+     ["Czosnek (główka)", 1, "szt", "w oryginale: 1 główka – do wywaru"]],
+    [SAFE.obrobione, SAFE.nastrzyk, "Ta solanka jest dużo mocniejsza niż w „Szynce wędzonej gotowanej” (450 g zamiast 300 g peklosmaczku) – możliwe, że to błąd w przepisie. Nie przedłużaj peklowania."],
+    ["Masa: autor nie podaje, ile mięsa (karkówki po najwyżej 1,8 kg) – przyjęto 4 kg, jak w szynce wędzonej gotowanej.",
+     "Technika jak w przepisie „Szynka wędzona gotowana”: wywar z liści, ziela i czosnku, solanka, nastrzyk, peklowanie, osuszanie.",
+     "Karkówkę ponakłuwać, nastrzyknąć i peklować (w szynce: 4 dni w lodówce).",
+     "Zawiesić na sznurku (albo zrolować) i uwędzić jak szynkę.",
+     "Gotować w osolonej wodzie z liśćmi i zielem, aż w środku będzie 78°C. Zanurzyć w zimnej wodzie i wystudzić w chłodzie."],
+    { img: "recipe_image_import/basleron_-_8-470.jpg.webp?itok=42-gVRYX" }),
+
+  tradismak("bekon-ze-skora-wedzony", "Bekon ze skórą wędzony", "Wieprzowina", 4,
+    [["Woda do solanki", 1.2, "l", "przegotowana"], PEKLO(300, "w oryginale: 300 g"),
+     ["Woda do wywaru", 1.5, "l"], ["Liść laurowy", 10, "szt", "w oryginale: 10 szt. (2 g) – do wywaru"],
+     ["Ziele angielskie", 40, "szt", "w oryginale: 40 ziaren (5 g) – do wywaru"],
+     ["Czosnek (główka)", 1, "szt", "w oryginale: 1 główka – do wywaru"]],
+    [SAFE.obrobione, SAFE.nastrzyk],
+    ["Masa: autor podaje 3–5 kg schabu bez kości, z tłuszczem i skórą – przyjęto 4 kg. Skóra chroni mięso przed wysuszeniem.",
+     "Technika jak w przepisie „Szynka wędzona gotowana”: wywar z liści, ziela i czosnku, solanka, nastrzyk, peklowanie (4 dni w lodówce), osuszanie.",
+     "Mięso ponakłuwać, nastrzyknąć i peklować.",
+     "Zawiesić na sznurku (część można zrolować) i uwędzić jak szynkę.",
+     "Gotować w osolonej wodzie z liśćmi i zielem, aż w środku będzie 72°C. Zanurzyć w zimnej wodzie i wystudzić w chłodzie."],
+    { img: "recipe_image_import/bekon_-_4-800_0.jpg.webp?itok=QtYcNAmN" }),
+
+  tradismak("przepis-na-karkowke-gotowana-w-worku", "Karkówka gotowana w worku", "Wieprzowina", 2,
+    [["Przyprawa „Bekon mix”", 40, "g", "w oryginale: 6 czubatych łyżeczek (40 g) Dobry Smak Bekon mix"],
+     ["Przyprawa bulionowa", 21, "g", "w oryginale: 3 czubate łyżeczki (21 g) PdP Smaczuś"],
+     ["Sól kuchenna", 8, "g", "w oryginale: 1 czubata łyżeczka (8 g)"]],
+    ["⚠ Bezpieczeństwo: w tej wersji mięso nie jest peklowane ani wędzone – to karkówka gotowana. Po ugotowaniu szybko schłodzić i trzymać w lodówce, zjeść w ciągu kilku dni. Woreczki muszą być przeznaczone do gotowania."],
+    ["Masa: 2 kg karkówki bez kości. Do tego celofan do żywności i 2 woreczki foliowe 30 × 30 cm.",
+     "Karkówkę umyć i ponakłuwać siekaczem.",
+     "Przyprawy wymieszać z solą, posypać nimi zwilżony celofan, zawinąć w nim szczelnie mięso.",
+     "Włożyć do worka, podwójnie zawiązać, potem do drugiego worka i znowu zawiązać.",
+     "Gotować w dużym garnku 3 godziny od zagotowania wody.",
+     "Wyjąć bez rozpakowania, przestudzić i schować do lodówki do następnego dnia.",
+     "Rozpakować, opłukać z galarety i nadmiaru przypraw, osuszyć w lodówce.",
+     "Wersja peklowana (według autora): 40 g Bekon mix i 18 g Peklosmaczku W na 2 kg, w workach 4–5 dni w lodówce, potem tak samo."],
+    { title: "Przepis na karkówkę gotowaną w worku", img: "recipe_image_import/karkowka_bekon_470_312_8_a_0.jpg.webp?itok=BPXOeSbC" }),
+  // ---------- browin.pl, „Top 5 przepisów na produkty wędzone” (wersja 1.8) ----------
+  browin("szynka-tradycyjna-wedzona", "Szynka tradycyjna wędzona", "Wieprzowina", 1,
+    [["Woda (zimna)", 1, "l"], ["Peklosól", 60, "g", "w oryginale: 58–65 g"], ["Cukier", 4, "g"]],
+    [SAFE.obrobione, SAFE.nastrzyk, "Autor suszy szynkę w temperaturze pokojowej (do 24°C) – bezpieczniej w chłodniejszym miejscu."],
+    ["Szynkę oczyścić tak, żeby był kształtny kawałek.",
+     "Peklosól i cukier (opcjonalnie przyprawy) rozpuścić w zimnej wodzie. Nastrzyknąć szynkę ok. 5 razy.",
+     "Zalać resztą solanki i peklować 7–8 dni w lodówce (autor podaje ogólnie 7–14 dni).",
+     "Włożyć do siatki i suszyć, aż powierzchnia będzie sucha (można pomóc sobie zimnym wentylatorem).",
+     "Wędzić ok. 3–4 godziny w 40–60°C (buk z olchą), do jasnobrązowo-pomarańczowego koloru.",
+     "Parzyć w wodzie 75°C, aż w środku będzie 68°C.",
+     "Na 15 minut przełożyć do zimnej wody – szynka będzie soczystsza."],
+    { img: "https://erp.browin.pl/backend/pl/photos/szynka-wedzona-1.jpg/resize/x900" }),
+
+  browin("schab-wedzony", "Schab wędzony parzony", "Wieprzowina", 1,
+    [["Woda (zimna)", 1, "l"], ["Peklosól", 60, "g", "w oryginale: 58–65 g"], ["Cukier", 4, "g", "w opisie kroków, nie ma go na liście składników"]],
+    [SAFE.obrobione, SAFE.niskaTemp("63–65"), "Autor suszy mięso w temperaturze pokojowej (15–22°C) – bezpieczniej w chłodniejszym miejscu."],
+    ["Schab oczyścić i przeciąć na dwie równe części.",
+     "Peklosól i cukier (opcjonalnie przyprawy) rozpuścić w zimnej wodzie. Peklować 7–14 dni w lodówce.",
+     "Osuszyć ręcznikiem, posypać przyprawami według uznania i powiesić na hakach.",
+     "Suszyć ok. 3–8 godzin, aż mięso będzie całkiem suche i lekko zaczerwieni się.",
+     "Wędzić ok. 4 godziny (buk z olchą), do zarumienienia.",
+     "Parzyć w wodzie 70°C – autor kończy przy 63–65°C w środku.",
+     "Na ok. 15 minut przełożyć do zimnej wody."],
+    { title: "Schab wędzony", img: "https://erp.browin.pl/backend/pl/photos/schab-wedzony.jpg/resize/x900" }),
+
+  browin("domowy-wedzony-pstrag-w-zalewie-koperkowej", "Pstrąg wędzony w zalewie koperkowej", "Ryby", 1.2,
+    [["Woda (zimna)", 3, "l"], ["Sól", 140, "g"], ["Cukier", 100, "g"], ["Koper suszony", 20, "g"], ["Pieprz", 5, "g"]],
+    [SAFE.rybaCieplo, "Wędzenie trwa tu tylko ok. 40 minut – sprawdź sondą, czy w najgrubszym miejscu jest co najmniej 63°C."],
+    ["Masa: autor podaje 4 średnie pstrągi – przyjęto ok. 1,2 kg (po ok. 300 g). Ryby muszą być całkiem zanurzone w zalewie.",
+     "Sól, cukier, koper i pieprz wymieszać z wodą.",
+     "Pstrągi umyć, włożyć do zalewy i trzymać 10 godzin w lodówce.",
+     "Oczyścić z kopru i bardzo dobrze osuszyć – wtedy ryba się uwędzi, a nie ugotuje.",
+     "Obsypać ziołami do smaku.",
+     "Wędzić na ciepło ok. 40 minut (czereśnia albo buk)."],
+    { title: "Domowy wędzony pstrąg w zalewie koperkowej", img: "https://erp.browin.pl/backend/pl/photos/domowy-wedzony-pstrag-w-zalewie-koperkowej_1.jpg/resize/x900" }),
+
+  browin("wedzone-dzwonki-halibuta", "Wędzone dzwonki halibuta", "Ryby", 1,
+    [["Sól", 19, "g", "w oryginale: 18–20 g na 1 kg ryby, ok. płaska łyżeczka (6 g) na dzwonek"],
+     ["Pieprz", 1, "g", "w oryginale: do delikatnego oprószenia"]],
+    ["⚠ Bezpieczeństwo: ryba jest wędzona w niskiej temperaturze (do 55–60°C w komorze), więc w środku może nie osiągnąć bezpiecznych 63°C. Sprawdź sondą i w razie potrzeby wędź dłużej w wyższej temperaturze. Solić w lodówce. Gotową rybę trzymać w lodówce i zjeść w ciągu kilku dni."],
+    ["Masa: autor podaje 3 dzwonki po ok. 300 g; ilości przeliczone na 1 kg ryby.",
+     "Dzwonki natrzeć solą z każdej strony i oprószyć pieprzem.",
+     "Na noc (7–9 godzin) do lodówki, najlepiej w zamkniętym pojemniku.",
+     "Powiesić na hakach i suszyć, aż ryba będzie sucha jak papier (wędzarnia bez dymu albo suszarka do grzybów).",
+     "Wędzić 2 godziny w 30–40°C (olcha z bukiem), potem pół godziny w 55–60°C."],
+    { img: "https://erp.browin.pl/backend/pl/photos/5d3_6454.jpg/resize/x900" }),
+
+  browin("ser-wedzony", "Ser wędzony (baranki)", "Inne", 10,
+    [["Podpuszczka", 1, "g", "w oryginale: 1 g suszonej albo 5 kropli płynnej na 1 l mleka"],
+     ["Chlorek wapnia", 2, "g", "tylko przy mleku sklepowym, niskopasteryzowanym"],
+     ["Woda do solanki", 1, "l"], ["Sól do solanki", 180, "g"]],
+    ["⚠ Bezpieczeństwo: ser wędzony na zimno nie jest gotowany. Używaj świeżego mleka z pewnego źródła albo sklepowego niskopasteryzowanego. Gotowy ser trzymać w lodówce. Ser z niepasteryzowanego mleka nie jest dla kobiet w ciąży i małych dzieci (ryzyko listerii)."],
+    ["Masa: przepis jest na 10 l mleka. W polu masy wpisz litry mleka zamiast kilogramów mięsa.",
+     "Mleko podgrzać do 38°C, dodać podpuszczkę, krótko i energicznie wymieszać. Zostawić na godzinę bez grzania.",
+     "Skrzep pokroić w kostkę ok. 2 cm i delikatnie wymieszać.",
+     "Przełożyć do chusty serowarskiej i zostawić na noc na sicie do odcieknięcia.",
+     "Ser pokroić na kawałki 120–130 g i parzyć porcjami w wodzie 75–80°C (po ok. minucie), odciskając serwatkę.",
+     "Gdy masa jest jak rozciągliwa plastelina, wcisnąć ją do foremki baranka. Chłodzić 30 minut.",
+     "Wyjąć i trzymać 2 godziny w solance.",
+     "Osuszyć i wędzić 2–3 godziny w dymie bukowym w 30–45°C, do rumianego koloru."],
+    { title: "Ser wędzony", img: "https://erp.browin.pl/backend/pl/photos/20180328_115444.jpg/resize/x900" }),
+  // ---------- wedzarnia-elektryczna.pl, blog „Przepisy” (wersja 1.8) ----------
+  we("kielbasa-z-mozzarella-i-jalapeno", "Kiełbasa z mozzarellą i jalapeño", "Wieprzowina", 1,
+    [["Łopatka wieprzowa", 0.82, "kg", "w oryginale: 2,3 kg łopatki na 0,5 kg karkówki"], ["Karkówka wieprzowa", 0.18, "kg"],
+     ["Peklosól", 17, "g"], ["Czosnek granulowany", 2, "g"], ["Pieprz czarny grys", 2, "g"], ["Jałowiec mielony", 1, "g"],
+     ["Mozzarella (wiórki albo drobna kostka)", 100, "g"], ["Papryczki jalapeño konserwowe", 10, "g", "ostrzej – więcej"]],
+    [SAFE.obrobione, SAFE.mielone],
+    ["Masa: przeliczone na 1 kg mięsa. Osłonka: jelita wieprzowe 28/30.",
+     "Mięso pokroić i zemleć na sitku 13 mm. Wymieszać z peklosolą i peklować 48 godzin w lodówce.",
+     "Jelita namoczyć w ciepłej wodzie, jalapeño odsączyć i drobno pokroić.",
+     "Do mięsa dodać czosnek, pieprz, jałowiec, mozzarellę i jalapeño, dokładnie wymieszać.",
+     "Nadziać jelita i skręcić w odcinki.",
+     "Osuszyć i wygrzać w wędzarni, potem wędzić 2–4 godziny w ok. 60°C (olcha z bukiem), do złotego koloru.",
+     "Parzyć w wodzie ok. 75°C (wyżej ser może wypłynąć), aż w środku będzie 68°C. Schłodzić w zimnej wodzie."],
+    { title: "Kiełbasa z mozzarellą i jalapeno", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2026/04/kielbasa-mozzarella-jalapeno.jpg" }),
+
+  we("kielbasa-drwala", "Kiełbasa drwala", "Wieprzowina", 1,
+    [["Boczek", 0.33, "kg", "w oryginale: 1 kg boczku na 2 kg łopatki"], ["Łopatka wieprzowa", 0.67, "kg"],
+     ["Peklosól", 18, "g"], ["Pieprz czarny młotkowany", 2, "g"], ["Czosnek świeży", 3, "g"], ["Czosnek niedźwiedzi", 3, "g"],
+     ["Woda lodowata", 35, "ml", "w oryginale: 30–40 ml"]],
+    [SAFE.obrobione, SAFE.mielone, "Autor parzy 15–20 minut w ok. 80°C bez podania temperatury w środku – sprawdź sondą, czy jest co najmniej 68–70°C."],
+    ["Masa: przeliczone na 1 kg mięsa. Osłonka: jelita wieprzowe 28/30, ok. 2 m na 1 kg.",
+     "Mięso pokroić, wymieszać z peklosolą i peklować 24–48 godzin w lodówce.",
+     "Dodać przyprawy przed mieleniem, wymieszać i zemleć na grubym sitku albo szarpaku.",
+     "Dodać lodowatą wodę i wyrabiać, aż masa będzie kleista.",
+     "Nadziać jelita i skręcić w odcinki.",
+     "Osuszyć w rozgrzanej wędzarni, aż powierzchnia będzie sucha i ciepła.",
+     "Wędzić 4–5 godzin (buk z olchą).",
+     "Parzyć w wodzie ok. 80°C przez 15–20 minut i wystudzić."],
+    { title: "Kiełbasa Drwala", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2026/11/kielbasa-wedzona-na-desce.jpg" }),
+
+  we("makrela-wedzona", "Makrela wędzona", "Ryby", 1,
+    [["Sól (solenie na sucho)", 25, "g", "w oryginale: 2–3% masy ryby; albo solanka: 80 g soli na 1 l wody"]],
+    [SAFE.rybaCieplo],
+    ["Masa: 1 kg ryby. Makrela musi być bardzo świeża.",
+     "Rybę oskrobać, wypatroszyć, odciąć głowę (albo wyciąć oczy i skrzela) i umyć w zimnej wodzie.",
+     "Natrzeć solą (2–3% masy ryby) albo zanurzyć w solance 80 g soli na litr. Trzymać ok. 12 godzin w lodówce.",
+     "Opłukać i powiesić w chłodnym, przewiewnym miejscu do ocieknięcia.",
+     "Osuszać w wygrzanej wędzarni bez dymu, aż skóra będzie sucha i ciepła.",
+     "Wędzić 2–3 godziny w 55–60°C (buk z olchą), dym musi swobodnie uchodzić.",
+     "Na koniec podpiec ok. 15 minut w 80–90°C."],
+    { img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2026/11/makrela-wedzona-filety.jpg" }),
+
+  we("pstrag-wedzony-jak-przygotowac-do-wedzenia", "Pstrąg wędzony", "Ryby", 1,
+    [["Woda", 1, "l", "tyle, żeby ryba była zanurzona"], ["Sól", 80, "g", "80 g na każdy litr wody"]],
+    [SAFE.rybaCieplo, "Wersja na zimno (20–25°C) zostawia rybę surową – wtedy obowiązują zasady jak przy łososiu na zimno: ryba wcześniej mrożona."],
+    ["Masa: przyjęto 1 kg ryby na 1 l solanki.",
+     "Rybę umyć, oskrobać i wypatroszyć.",
+     "Sól rozpuścić w wodzie, włożyć rybę i trzymać ok. 12 godzin w lodówce.",
+     "Osuszyć ręcznikiem i zostawić na kratce albo na haku do ocieknięcia, potem osuszyć w wędzarni z wentylatorem.",
+     "Na gorąco: wędzić 2–3 godziny w 50°C, na koniec 15 minut w 70°C.",
+     "Na zimno: ok. 12 godzin w 20–25°C (albo kilka dni po 10–12 godzin)."],
+    { title: "Pstrąg wędzony – jak przygotować do wędzenia?", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2026/11/pstrag-wedzony-domowy.jpg" }),
+
+  we("biala-kielbasa-przepis", "Biała kiełbasa", "Wieprzowina", 1,
+    [["Łopatka wieprzowa", 0.55, "kg", "w oryginale: 3 kg łopatki, 2 kg boczku, 0,5 kg golonki"],
+     ["Boczek średnio tłusty", 0.36, "kg"], ["Golonka bez kości", 0.09, "kg"],
+     ["Sól warzonka", 18, "g"], ["Pieprz czarny świeżo mielony", 3, "g"], ["Czosnek", 3.5, "g", "w oryginale: 3–4 g/kg"],
+     ["Majeranek", 3.5, "g", "w oryginale: 3–4 g/kg"], ["Woda zimna", 27, "ml", "w oryginale: 100–200 ml na 5,5 kg"]],
+    ["⚠ Bezpieczeństwo: biała kiełbasa nie jest peklowana ani wędzona – to surowe mięso mielone. Trzymać w lodówce najwyżej 1–2 dni albo zamrozić. Zawsze sparzyć do co najmniej 68–70°C w środku przed jedzeniem.", SAFE.mielone],
+    ["Masa: przeliczone na 1 kg mięsa. Osłonka: jelita wieprzowe 26/28, ok. 1,5 m na 1 kg masy.",
+     "Łopatkę zemleć na sitku 8 mm, boczek i golonkę na sitku 4 mm.",
+     "Wymieszać mięso z przyprawami i zimną wodą, aż składniki dobrze się połączą.",
+     "Jelita wypłukać i namoczyć kilka godzin w letniej wodzie.",
+     "Nadziać jelita bez powietrza i skręcić w kiełbaski.",
+     "Surową można zamrozić. Przed jedzeniem włożyć do wrzątku, zmniejszyć ogień i parzyć w ok. 75°C (ok. 30 minut), aż w środku będzie 68°C."],
+    { title: "Biała kiełbasa – przepis", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2026/11/biala-kielbasa-domowa.jpg" }),
+
+  we("kielbasa-z-czosnkiem-niedzwiedzim", "Kiełbasa z czosnkiem niedźwiedzim", "Wieprzowina", 1,
+    [["Schab bez kości", 0.5, "kg"], ["Boczek bez skóry", 0.5, "kg"], ["Peklosól", 19, "g"],
+     ["Czosnek niedźwiedzi", 4, "g"], ["Gorczyca biała (ziarno)", 4, "g"], ["Pieprz czarny grubo mielony", 3.5, "g", "w oryginale: 3–4 g/kg"],
+     ["Gałka muszkatołowa", 1, "g"], ["Czosnek świeży", 3, "g"], ["Woda", 100, "ml", "w oryginale: 10% masy mięsa"]],
+    [SAFE.obrobione, SAFE.mielone, "Autor osadza kiełbasę 1–2 godziny w temperaturze pokojowej – nie przedłużaj tego."],
+    ["Masa: przeliczone na 1 kg mięsa (pół na pół schab i boczek). Osłonka: jelita wieprzowe 28/30 albo 24/26.",
+     "Ze schabu odciąć warkocz i mizdrę. Połowę schabu pokroić w kostkę 1–1,5 cm, resztę, warkocz i boczek w kostkę ok. 4 cm.",
+     "Wymieszać z peklosolą i peklować 48 godzin w lodówce.",
+     "Boczek, warkocz i większe kawałki schabu zemleć na sitku 10 mm, połączyć z drobną kostką.",
+     "Dodać przyprawy i wodę, wyrabiać do kleistości.",
+     "Ściśle nadziać jelita i osadzać 1–2 godziny, podsuszając.",
+     "Wędzić w 55–65°C do koloru.",
+     "Parzyć w wodzie 75–80°C, aż w środku będzie 68°C. Schłodzić 20–30 minut w zimnej wodzie, osuszyć i do lodówki."],
+    { img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2026/11/czosnek-niedzwiedzi-liscie.jpg" }),
+
+  we("przepis-na-kielbase-krakowska-z-wedzarni", "Kiełbasa krakowska", "Wieprzowina", 1,
+    [["Łopatka wieprzowa", 0.7, "kg"], ["Boczek", 0.25, "kg"], ["Golonka", 0.05, "kg"], ["Peklosól", 18, "g"],
+     ["Pieprz", 3, "g"], ["Ziele angielskie mielone", 0.5, "g"], ["Kolendra mielona", 1, "g"],
+     ["Czosnek", 2, "g", "w oryginale: 1,5–3 g/kg"], ["Cukier", 0.5, "g"], ["Woda", 39, "ml"]],
+    [SAFE.obrobione, SAFE.mielone, "Autor nie opisuje peklowania mięsa – przy krakowskiej zwykle miesza się mięso z peklosolą i trzyma 24–48 godzin w lodówce."],
+    ["Masa: przepis na 1 kg mięsa. Osłonka: białkowa Ø 75–85 mm.",
+     "Część łopatki zemleć na dużych oczkach, resztę pokroić i rozbić tłuczkiem.",
+     "Golonkę wymieszać z przyprawami i wodą.",
+     "Połączyć całe mięso i wyrabiać do kleistości.",
+     "Nadziać osłonki.",
+     "Osuszać 150–180 minut w 40–50°C.",
+     "Wędzić 3–4 godziny w 50–55°C.",
+     "Podnieść do 90°C i piec, aż w środku będzie 69°C."],
+    { title: "Przepis na kiełbasę krakowską z wędzarni", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2023/08/kielbasa-krakowska.jpg" }),
+
+  we("kielbasa-z-karkowki-przepis", "Kiełbasa z karkówki", "Wieprzowina", 1,
+    [["Karkówka", 0.9, "kg"], ["Golonka", 0.1, "kg"], ["Peklosól", 18, "g"], ["Pieprz czarny", 3, "g"],
+     ["Czosnek świeży", 4, "g"], ["Gorczyca czarna", 2, "g"], ["Gorczyca biała", 5, "g"],
+     ["Gałka muszkatołowa", 1, "g"], ["Ziele angielskie", 1, "g"], ["Woda", 100, "ml"]],
+    [SAFE.obrobione, SAFE.mielone],
+    ["Masa: przepis na 1 kg mięsa. Osłonka: jelita wieprzowe 24/26.",
+     "Karkówkę podzielić na tłustsze i chudsze kawałki, wymieszać z peklosolą i peklować 48 godzin w lodówce.",
+     "Chude kawałki zemleć na sitku 13 mm, tłuste na 8 mm.",
+     "Połączyć, dodać wodę i przyprawy, wyrabiać do kleistości.",
+     "Nadziać namoczone jelita i osadzać 30 minut.",
+     "Osuszać w 35–45°C, aż powierzchnia będzie sucha i ciepła.",
+     "Wędzić w 55°C do koloru (olcha z bukiem).",
+     "Parzyć w wodzie ok. 80°C, aż w środku będzie 70°C. Schłodzić w zimnej wodzie."],
+    { title: "Kiełbasa z karkówki – przepis", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2023/08/kielbasa-z-karkowki.jpg" }),
+
+  we("przepis-na-kielbase-szynkowa", "Kiełbasa szynkowa", "Wieprzowina", 1,
+    [["Szynka", 0.75, "kg", "w oryginale: 70–80%"], ["Golonka", 0.25, "kg", "w oryginale: 20–30%"],
+     ["Peklosól", 18, "g"], ["Cukier", 1.75, "g", "w oryginale: 1,5–2 g"], ["Pieprz biały", 2.25, "g", "w oryginale: 2–2,5 g"],
+     ["Kolendra", 2, "g"], ["Gałka muszkatołowa", 1, "g"]],
+    [SAFE.obrobione, SAFE.mielone],
+    ["Masa: przepis na 1 kg mięsa. Autor nie podaje rodzaju osłonki.",
+     "Szynkę i golonkę pokroić, wymieszać z peklosolą i peklować 48 godzin w lodówce.",
+     "Golonkę zemleć na sitku 4 mm, szynkę rozbić tłuczkiem, żeby zostały kawałki.",
+     "Dodać przyprawy (gałkę zetrzeć, kolendrę rozgnieść) i wyrabiać, aż masa będzie mocno kleista.",
+     "Nadziać namoczone osłonki i osadzać 1,5–2 godziny.",
+     "Osuszać ok. godziny w wędzarni.",
+     "Wędzić 3–4 godziny w 50–55°C.",
+     "Parzyć, aż w środku będzie 70°C."],
+    { title: "Przepis na kiełbasę szynkową", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2023/07/szynkowa.jpg" }),
+
+  we("wedzony-ser-typu-wloskiego-przepis", "Wędzony ser typu włoskiego", "Inne", 1,
+    [["Woda do solanki", 1, "l"], ["Sól", 80, "g"]],
+    ["⚠ Bezpieczeństwo: solić w lodówce, gotowy ser trzymać w lodówce (ok. 3°C) i zjeść w ciągu kilku dni."],
+    ["Masa: autor nie podaje, ile sera – przyjęto 1 kg sera na 1 l solanki. W polu masy wpisz kilogramy sera.",
+     "Sól rozpuścić w wodzie, włożyć ser i trzymać 24 godziny w lodówce.",
+     "Odstawić, żeby ociekł.",
+     "Obtoczyć w przyprawach według uznania (czarnuszka, czosnek niedźwiedzi, papryka, bazylia, suszone pomidory) i położyć na ruszt.",
+     "Wędzić 3–6 godzin w 40–50°C, zależnie od koloru.",
+     "Schłodzić kilka godzin w lodówce – ser stwardnieje."],
+    { title: "Wędzony ser typu włoskiego – Przepis", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2023/07/ser-wedzony.jpg" }),
+
+  we("wedzona-sielawa-przepis", "Wędzona sielawa", "Ryby", 1,
+    [["Woda", 1, "l"], ["Sól", 80, "g", "w oryginale: 8 dag"]],
+    [SAFE.rybaCieplo],
+    ["Masa: przepis na 1 kg ryby.",
+     "Rybę wypatroszyć, oskrobać i dokładnie wypłukać.",
+     "Trzymać 3–4 godziny w solance w chłodzie (najlepiej w lodówce).",
+     "Spłukać, osuszyć ręcznikiem, powiesić na hakach albo ułożyć na rusztach i suszyć w przewiewnym, zacienionym miejscu.",
+     "Na gorąco: włożyć do wędzarni rozgrzanej do 90°C z dymem na 15–25 minut, potem 30–45 minut w 60°C i jeszcze 20 minut w samym dymie.",
+     "Na ciepło: 3 godziny dymu w 50°C, potem 90°C, aż w środku będzie 68–70°C.",
+     "Wystudzić przed jedzeniem (albo spróbować na ciepło)."],
+    { title: "Wędzona sielawa – przepis", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2023/06/wedzona-sielawa.jpg" }),
+
+  we("wedzony-boczek-przepis", "Boczek wędzony peklowany na sucho", "Wieprzowina", 1,
+    [["Peklosól", 19, "g"],
+     ["Mieszanka przypraw", 6, "g", "liść laurowy, gorczyca, ziele, jałowiec, kminek, czosnek granulowany, papryka słodka i ostra, rozmaryn; razem z peklosolą ok. 25 g"]],
+    [SAFE.obrobione],
+    ["Masa: 1 kg boczku.",
+     "Boczek pokroić na mniejsze kawałki albo paski.",
+     "Peklosól wymieszać z pokruszonymi i rozgniecionymi przyprawami.",
+     "Natrzeć boczek mieszanką i włożyć do pojemnika albo worka próżniowego. Peklować ok. 7 dni w lodówce.",
+     "Wędzić w 50–55°C do koloru (buk z olchą).",
+     "Wyłączyć dym, podnieść do 90°C i piec, aż w środku będzie 70°C."],
+    { title: "Wędzony boczek – przepis", img: "https://wedzarnia-elektryczna.pl/wp-content/uploads/2023/06/boczek-wedzony.jpg" })
 ];
 
 function builtinRecipe(b) {
@@ -655,7 +1683,7 @@ function ingredientsCount(n) {
 }
 
 /* ================== Sprawdzanie przepisów ================== */
-const LIMITS = { name: 200, note: 200, notes: 4000, source: 500, ingredients: 60, big: 1e9 };
+const LIMITS = { name: 200, note: 200, notes: 4000, source: 500, author: 100, ingredients: 60, big: 1e9 };
 const isNum = x => typeof x === "number" && Number.isFinite(x);
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -697,6 +1725,18 @@ function cleanRecipe(r) {
     if (typeof r.source !== "string" || r.source.length > LIMITS.source) return "niepoprawne albo za długie źródło";
     if (r.source.trim()) out.source = r.source.trim();
   }
+  if (r.image !== undefined && r.image !== null && r.image !== "") {
+    if (typeof r.image !== "string" || r.image.length > LIMITS.source || !/^https:\/\/[^\s"'<>]+$/.test(r.image.trim())) return "niepoprawny adres zdjęcia";
+    out.image = r.image.trim();
+  }
+  if (r.author !== undefined && r.author !== null && r.author !== "") {
+    if (typeof r.author !== "string" || r.author.length > LIMITS.author) return "niepoprawny twórca";
+    if (r.author.trim()) out.author = r.author.trim();
+  }
+  if (r.kind !== undefined && r.kind !== null && r.kind !== "") {
+    if (!KINDS.includes(r.kind)) return "nieznany rodzaj mięsa";
+    out.kind = r.kind;
+  }
   if (r.favorite === true) out.favorite = true;
   return out;
 }
@@ -737,7 +1777,8 @@ function matchingBrace(s, start) {
 // seenBuiltins – wbudowane przepisy, które już raz zostały dodane (żeby usunięte nie wracały).
 // damaged – zapisane przepisy, których nie da się odczytać. Nie usuwamy ich po cichu:
 // zostają w zapisie, dopóki użytkownik nie zapisze ich do pliku albo sam nie usunie.
-let state = { recipes: [], selectedId: null, mass: "1", seenBuiltins: [], damaged: [] };
+let state = { recipes: [], selectedId: null, mass: "1", seenBuiltins: [], damaged: [], filterAuthor: "", filterKind: "", keepAwake: true };
+const META_VERSION = 3;
 
 // Problem przy odczycie: null, { kind: "broken", raw, backedUp } albo { kind: "nostorage" }.
 let loadProblem = null;
@@ -804,17 +1845,30 @@ function load() {
     // Wersje do 1.3 miały tylko polędwicę, dodaną przy pierwszym uruchomieniu.
     state.seenBuiltins = Array.isArray(data.seenBuiltins) ? data.seenBuiltins.filter(x => typeof x === "string") : ["poledwica-wieprzowa"];
     ensureIds(state.recipes);
-    state.sourcesAdded = data.sourcesAdded === true;
+    state.metaVersion = isNum(data.metaVersion) ? data.metaVersion : data.sourcesAdded === true ? 1 : 0;
+    if (typeof data.filterAuthor === "string") state.filterAuthor = data.filterAuthor;
+    if (typeof data.filterKind === "string") state.filterKind = data.filterKind;
+    if (typeof data.keepAwake === "boolean") state.keepAwake = data.keepAwake;
+    if (data.brine && typeof data.brine === "object") {
+      const b = {};
+      for (const k of ["mass", "pct", "water"]) if (typeof data.brine[k] === "string" && data.brine[k].length <= 20) b[k] = data.brine[k];
+      state.brine = b;
+    }
   }
-  // Wersja 1.7: wbudowane przepisy zapisane wcześniej dostają źródło (jednorazowo,
-  // tylko gdy go nie mają – ręcznie usunięte źródło potem już nie wraca).
+  // Uzupełnianie danych wbudowanych przepisów zapisanych wcześniej – jednorazowo i tylko
+  // gdy pola nie ma (ręcznie usunięte nie wraca): 1 = źródło (wersja 1.7), 2 = twórca i rodzaj (1.8).
   let migrated = false;
-  if (!state.sourcesAdded) {
+  if ((state.metaVersion || 0) < META_VERSION) {
+    const v = state.metaVersion || 0;
     for (const r of state.recipes) {
       const b = BUILTINS.find(x => x.builtin === r.builtin || (x.builtin === "poledwica-wieprzowa" && !r.builtin && r.name === x.name));
-      if (b && b.source && !r.source) r.source = b.source;
+      if (!b) continue;
+      if (v < 1 && b.source && !r.source) r.source = b.source;
+      if (v < 2 && b.author && !r.author) r.author = b.author;
+      if (v < 2 && b.kind && !r.kind) r.kind = b.kind;
+      if (v < 3 && b.image && !r.image) r.image = b.image;
     }
-    state.sourcesAdded = true;
+    state.metaVersion = META_VERSION;
     migrated = true;
   }
   // Dokładamy wbudowane przepisy, których ten telefon jeszcze nie dostał.
@@ -887,6 +1941,8 @@ function route() {
   if (h !== "#opcje") importReport = null; // raport importu widać tylko w Opcjach, do wyjścia
   if (loadProblem && loadProblem.kind === "broken") { draft = null; renderRecovery(); }
   else if (h === "#opcje") { draft = null; renderOptions(); }
+  else if (h === "#wiedza") { draft = null; renderKnowledge(); }
+  else if (h === "#solanka") { draft = null; renderBrine(); }
   else if (h === "#nowy") {
     if (!draft || draft.id !== null || draft.copyOf) draft = newDraft(null);
     renderEditor();
@@ -906,6 +1962,7 @@ function route() {
     } else if (!draft || draft.id !== id) draft = newDraft(recipe);
     renderEditor();
   } else { draft = null; renderMain(); }
+  updateKeepAwake();
   window.scrollTo(0, 0);
   // Po przejściu na inny ekran czytnik ekranu zaczyna od jego tytułu.
   if (routedOnce) titleEl.focus({ preventScroll: true });
@@ -978,10 +2035,12 @@ function renderMain() {
   }
 
   // Wyszukiwanie + lista rozwijana (ulubione na górze) – strona nie rośnie przy wielu przepisach.
-  let html = '<div id="update-box" data-where="main"></div>' + damagedNotice() +
+  let html = '<div id="update-box" data-where="main"></div>' + damagedNotice() + toolsRow() +
     '<div class="card">' +
     '<label for="recipe-search">Szukaj przepisu</label>' +
     '<input type="search" id="recipe-search" autocomplete="off" enterkeyhint="search" placeholder="nazwa albo składnik, np. czosnek" aria-describedby="search-msg" value="' + esc(searchQuery) + '">' +
+    '<div class="two-col filters"><div><label for="filter-author">Twórca</label><select id="filter-author"></select></div>' +
+    '<div><label for="filter-kind">Rodzaj</label><select id="filter-kind"></select></div></div>' +
     '<p class="hint" id="search-msg" aria-live="polite"></p>' +
     '<label for="recipe-select">Przepis</label><select id="recipe-select" aria-describedby="recipe-meta"></select>' +
     '<div class="meta-row"><p class="hint" id="recipe-meta"></p>' +
@@ -994,6 +2053,7 @@ function renderMain() {
     '<button type="button" class="block" id="copy-btn" hidden>Kopiuj listę składników</button>' +
     '<div id="notes-wrap"></div>';
   app.innerHTML = html;
+  bindTools();
 
   const select = document.getElementById("recipe-select");
   select.addEventListener("change", () => {
@@ -1007,6 +2067,14 @@ function renderMain() {
     fillRecipeSelect();
     renderResults();
   });
+  for (const [id, key] of [["filter-author", "filterAuthor"], ["filter-kind", "filterKind"]]) {
+    document.getElementById(id).addEventListener("change", e => {
+      state[key] = e.target.value;
+      save();
+      fillRecipeSelect();
+      renderResults();
+    });
+  }
   document.getElementById("fav-btn").onclick = () => {
     const r = state.recipes.find(x => x.id === state.selectedId);
     if (!r) return;
@@ -1039,28 +2107,61 @@ function recipeMatches(r, q) {
   return !f || fold(r.name).includes(f) || r.ingredients.some(i => fold(i.name).includes(f));
 }
 
-// Wypełnia listę przepisów według wyszukiwania. Ulubione są w osobnej grupie na górze.
+const OWN = "__moje__"; // filtr: przepisy bez twórcy (własne)
+const authorLabel = r => r.author || "Moje przepisy";
+
+// Listy filtrów budowane z tego, co jest w przepisach (z liczbą przepisów).
+function fillFilters() {
+  const fa = document.getElementById("filter-author"), fk = document.getElementById("filter-kind");
+  if (!fa) return;
+  const authors = [...new Set(state.recipes.map(r => r.author || OWN))].sort((a, b) => a === OWN ? -1 : b === OWN ? 1 : a.localeCompare(b, "pl"));
+  if (state.filterAuthor && !authors.includes(state.filterAuthor)) state.filterAuthor = "";
+  const count = fn => state.recipes.filter(fn).length;
+  fa.innerHTML = '<option value="">Wszyscy (' + state.recipes.length + ")</option>" + authors.map(a =>
+    '<option value="' + esc(a) + '"' + (a === state.filterAuthor ? " selected" : "") + ">" +
+    esc(a === OWN ? "Moje przepisy" : a) + " · " + count(r => (r.author || OWN) === a) + "</option>").join("");
+  const kinds = KINDS.filter(k => state.recipes.some(r => r.kind === k));
+  const noKind = state.recipes.some(r => !r.kind);
+  if (state.filterKind && !kinds.includes(state.filterKind) && !(state.filterKind === OWN && noKind)) state.filterKind = "";
+  fk.innerHTML = '<option value="">Wszystkie</option>' + kinds.map(k =>
+    '<option value="' + k + '"' + (k === state.filterKind ? " selected" : "") + ">" + k + " (" + count(r => r.kind === k) + ")</option>").join("") +
+    (noKind && kinds.length ? '<option value="' + OWN + '"' + (state.filterKind === OWN ? " selected" : "") + ">Bez rodzaju (" + count(r => !r.kind) + ")</option>" : "");
+}
+
+function passesFilters(r) {
+  if (state.filterAuthor && (r.author || OWN) !== state.filterAuthor) return false;
+  if (state.filterKind && (state.filterKind === OWN ? !!r.kind : r.kind !== state.filterKind)) return false;
+  return true;
+}
+
+// Wypełnia listę przepisów według wyszukiwania i filtrów.
+// Ulubione są w osobnej grupie na górze, pozostałe pogrupowane według twórcy.
 function fillRecipeSelect() {
   const select = document.getElementById("recipe-select");
   const msg = document.getElementById("search-msg");
   if (!select) return;
+  fillFilters();
   const q = searchQuery.trim();
-  const ordered = state.recipes.filter(r => r.favorite).concat(state.recipes.filter(r => !r.favorite));
-  let list = ordered.filter(r => recipeMatches(r, q));
-  if (q && !list.length) {
-    msg.textContent = "Brak przepisów pasujących do „" + q + "”. Pokazuję wszystkie.";
-    list = ordered;
+  const filtered = !!(q || state.filterAuthor || state.filterKind);
+  let list = state.recipes.filter(r => passesFilters(r) && recipeMatches(r, q));
+  if (filtered && !list.length) {
+    msg.textContent = (q ? "Brak przepisów pasujących do „" + q + "”" : "Brak przepisów dla wybranych filtrów") + ". Pokazuję wszystkie.";
+    list = state.recipes.slice();
   } else {
-    msg.textContent = q ? "Pasujące przepisy: " + list.length + " z " + state.recipes.length + "." : "";
+    msg.textContent = filtered ? "Pasujące przepisy: " + list.length + " z " + state.recipes.length + "." : "";
   }
   if (!list.some(r => r.id === state.selectedId)) { state.selectedId = list[0].id; save(); }
   const opt = r => '<option value="' + esc(r.id) + '"' + (r.id === state.selectedId ? " selected" : "") + ">" +
     (r.favorite ? "★ " : "") + esc(r.name) + "</option>";
+  const group = (label, items) => items.length ? '<optgroup label="' + esc(label) + '">' + items.map(opt).join("") + "</optgroup>" : "";
   const favs = list.filter(r => r.favorite), rest = list.filter(r => !r.favorite);
-  select.innerHTML = favs.length
-    ? '<optgroup label="Ulubione">' + favs.map(opt).join("") + "</optgroup>" +
-      (rest.length ? '<optgroup label="Pozostałe">' + rest.map(opt).join("") + "</optgroup>" : "")
-    : list.map(opt).join("");
+  const authors = [...new Set(rest.map(authorLabel))];
+  if (!favs.length && authors.length < 2) select.innerHTML = list.map(opt).join("");
+  else {
+    const own = "Moje przepisy";
+    authors.sort((a, b) => a === own ? -1 : b === own ? 1 : a.localeCompare(b, "pl"));
+    select.innerHTML = group("Ulubione", favs) + authors.map(a => group(a, rest.filter(r => authorLabel(r) === a))).join("");
+  }
   showRecipeMeta();
 }
 
@@ -1100,13 +2201,312 @@ function massError(p) {
   return "";
 }
 
+/* ================== Kalkulator zwykłej solanki ================== */
+// Zwykła solanka = woda + sól kuchenna (bez peklosoli). Stężenie liczymy jako procent
+// WAGI WODY: sól (g) = woda (g) × % / 100, a 1 l wody ≈ 1000 g. Dla porównania pokazujemy też,
+// ile to procent całej solanki (sól / (woda + sól)) – tak liczą tabele solomierzy.
+const BRINE_DEFAULTS = { mass: "1", pct: "5", water: "1" };
+const BRINE_PRESETS = [
+  { pct: 4, label: "4% – łagodna, na dłużej (np. noc)" },
+  { pct: 5, label: "5% – ostrożny punkt wyjścia (domyślnie)" },
+  { pct: 6, label: "6% – ok. ¾ szklanki soli na galon wody (USDA FSIS)" },
+  { pct: 8, label: "8% – mocna, na kilka godzin" },
+  { pct: 9, label: "9% – mocna, krótkie solenie (America's Test Kitchen)" }
+];
+const BRINE_SOURCES = [
+  { org: "USDA Food Safety and Inspection Service (FSIS)", title: "Poultry: Basting, Brining, and Marinating",
+    url: "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/poultry-basting-brining-and-marinating",
+    text: "¾ szklanki soli na 1 galon wody (3 łyżki na kwartę) – ok. 5,7% wagi wody. Drób całkowicie zanurzony, przykryty, w lodówce; najlepiej przez noc, najwyżej 2 dni. Solankę po użyciu wylać." },
+  { org: "University of Illinois Extension", title: "Turkey – Brine Method",
+    url: "https://extension.illinois.edu/turkey/brine-method",
+    text: "2 szklanki soli kuchennej na 2 galony zimnej wody – ok. 7,7% wagi wody – na 6–8 godzin; przy soleniu przez noc połowa soli (ok. 3,8%). Indyk i solanka przez cały czas w 4°C lub zimniej." },
+  { org: "America's Test Kitchen", title: "A Better Brine?",
+    url: "https://www.americastestkitchen.com/how-tos/6428-a-better-brine",
+    text: "Zwykle zalecają ok. 9% (9 g soli na 100 g wody – procent wagi wody) na krótkie solenie. Badania pokazują, że mięso chłonie najwięcej wody przy ok. 6%." },
+  { org: "Clemson University Cooperative Extension (HGIC)", title: "How to Brine a Turkey: Wet and Dry Brining",
+    url: "https://hgic.clemson.edu/how-to-brine-a-turkey-wet-and-dry-brining/",
+    text: "Ilość płynu: ok. 1 galon na indyka 12–14 lb, 2 galony na 16–20 lb, 2 kwarty na pierś lub ptaka poniżej 12 lb – czyli mniej więcej 0,35–1 l na 1 kg mięsa. Czas: 12–24 h dla dużego indyka, 6–8 h dla mniejszego; w lodówce, całkowicie zanurzony." },
+  { org: "S. & A. Marianski, Meats and Sausages", title: "Making Brine (tabele solanki)",
+    url: "https://meatsandsausages.com/sausage-making/curing/making-brine",
+    text: "Tabele solomierza podają procent soli względem CAŁEJ solanki (sól / (woda + sól)), np. 20° = ok. 5,3%. Autorzy podkreślają, że nie ma jednej uniwersalnej solanki, a czas solenia zależy od jej mocy." }
+];
+
+function brineError(p, what) {
+  const lim = { mass: [1000, "kg"], water: [10, "l na 1 kg"], pct: [26, "%"] }[what];
+  if (p.error === "empty") return { mass: "Wpisz masę mięsa, np. 2,5.", water: "Wpisz ilość wody na 1 kg mięsa, np. 1.", pct: "Wpisz stężenie, np. 5." }[what];
+  if (p.error === "invalid") return "To nie jest poprawna liczba. Wpisz np. 1,5 (bez liter i jednostek).";
+  if (p.error === "negative") return "Wartość nie może być ujemna.";
+  if (p.value === 0) return "Wartość musi być większa od zera.";
+  if (p.value > lim[0]) return what === "pct" ? "Powyżej ok. 26% sól już się nie rozpuści w wodzie." : "To za dużo – podaj najwyżej " + numFmt(lim[0], 0) + " " + lim[1] + ".";
+  return "";
+}
+
+// Przyciski do kalkulatora solanki i kompendium (ekran główny i Opcje).
+const toolsRow = () => '<div class="btn-row tools"><button type="button" id="tool-brine">🧂 Kalkulator solanki</button><button type="button" id="tool-kb">📖 Kompendium</button></div>';
+function bindTools() {
+  document.getElementById("tool-brine").onclick = () => go("#solanka");
+  document.getElementById("tool-kb").onclick = () => go("#wiedza");
+}
+
+function renderBrine() {
+  titleEl.textContent = "Kalkulator solanki";
+  navBtn.hidden = false;
+  navBtn.textContent = "← Wróć";
+  navBtn.onclick = () => goBack("#");
+  const b = Object.assign({}, BRINE_DEFAULTS, state.brine || {});
+  const field = (id, label, unit, value, hint) =>
+    '<label for="' + id + '">' + label + "</label>" +
+    '<div class="input-row"><input type="text" id="' + id + '" class="mass-input" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-describedby="' + id + "-msg" + (hint ? " " + id + "-hint" : "") + '" value="' + esc(value) + '"><span class="unit" aria-hidden="true">' + unit + "</span></div>" +
+    '<p class="msg" id="' + id + '-msg" aria-live="polite"></p>' + (hint ? '<p class="hint" id="' + id + '-hint">' + hint + "</p>" : "");
+  app.innerHTML =
+    '<p class="info">Zwykła solanka: <strong>woda + sól kuchenna</strong>, bez peklosoli. Wpisz masę mięsa – kalkulator poda orientacyjną ilość wody i soli.</p>' +
+    '<div class="card">' + field("b-mass", "Masa mięsa (kg)", "kg", b.mass) + "</div>" +
+    '<h2>Założenia (możesz zmienić)</h2><div class="card">' +
+    field("b-pct", "Stężenie soli – % wagi wody", "%", b.pct, "5% = 50 g soli na każdy 1 l (1 kg) wody. Wyższe stężenie – krótsze solenie, niższe – dłuższe.") +
+    '<label for="b-preset">Szybki wybór stężenia</label><select id="b-preset"><option value="">– wybierz –</option>' +
+    BRINE_PRESETS.map(x => '<option value="' + x.pct + '">' + esc(x.label) + "</option>").join("") + "</select>" +
+    field("b-water", "Woda na 1 kg mięsa (l)", "l/kg", b.water, "Woda ma całkowicie przykryć mięso. 1 l na 1 kg to ostrożny zapas; w ciasnym pojemniku może wystarczyć mniej, w szerokim trzeba więcej.") +
+    '<button type="button" class="block" id="b-reset">Przywróć wartości domyślne</button></div>' +
+    '<h2 id="b-res-title">Wynik</h2><div class="card" id="b-results" aria-live="polite"></div>' +
+    '<div class="card warn-box"><p style="margin:0"><strong>⚠ Ważne:</strong> kalkulator liczy tylko proporcje. Nie wyznacza bezpiecznego czasu solenia ani temperatury – mięso w solance zawsze trzymaj w lodówce (do 4°C), całkowicie zanurzone. Zwykła solanka to nie peklowanie: wędzonki peklowane przygotowuj według przepisu z peklosolą. Wynik nie jest gwarancją bezpieczeństwa żywności.</p></div>' +
+    '<details class="card sources"><summary>Źródła i założenia</summary>' +
+    "<p><strong>Jak liczymy:</strong> procent soli względem <em>wagi samej wody</em> (1 l wody ≈ 1 kg). Sól = woda × stężenie. Część źródeł (np. tabele solomierzy) podaje procent względem <em>całej solanki</em> – dla tej samej mieszanki wychodzi wtedy trochę mniej (5% wody ≈ 4,8% solanki). Obie wartości są w wyniku.</p>" +
+    "<p><strong>Dlaczego 5%:</strong> źródła nie podają jednej proporcji – moc zależy od czasu solenia (od ok. 4% na noc do 8–9% na kilka godzin). 5% to umiarkowana wartość startowa poniżej zalecenia USDA (ok. 5,7%). Ilość wody (1 l/kg) to górna część zakresu z Clemson (ok. 0,35–1 l/kg), żeby mięso było przykryte.</p>" +
+    "<p><strong>Ograniczenia:</strong> przeliczenia ze szklanek na gramy są przybliżone (sól kuchenna drobna, ok. 290 g w szklance US). Gruba sól i sól koszerna ważą mniej na objętość – zawsze odważaj sól wagą. Do mięs i drobiu, solenie krótkie (godziny do 2 dni). Nie dla wyrobów surowych i dojrzewających.</p>" +
+    "<ul class=\"src-list\">" + BRINE_SOURCES.map(s => '<li><a href="' + s.url + '" target="_blank" rel="noopener">' + esc(s.org) + " – „" + esc(s.title) + "”</a><br>" + esc(s.text) + "</li>").join("") + "</ul></details>";
+
+  const ids = { mass: "b-mass", pct: "b-pct", water: "b-water" };
+  const update = () => {
+    const vals = {}, errs = {};
+    for (const k in ids) {
+      const el = document.getElementById(ids[k]);
+      const p = parseNumber(el.value);
+      errs[k] = brineError(p, k);
+      vals[k] = p.value;
+      document.getElementById(ids[k] + "-msg").textContent = errs[k];
+      el.setAttribute("aria-invalid", errs[k] ? "true" : "false");
+    }
+    state.brine = { mass: document.getElementById("b-mass").value, pct: document.getElementById("b-pct").value, water: document.getElementById("b-water").value };
+    save();
+    const box = document.getElementById("b-results");
+    if (errs.mass || errs.pct || errs.water) { box.innerHTML = '<p class="empty">Popraw zaznaczone pola, aby zobaczyć wynik.</p>'; return; }
+    const waterL = vals.mass * vals.water;
+    const saltG = waterL * 1000 * vals.pct / 100;
+    const ofBrine = saltG / (waterL * 1000 + saltG) * 100;
+    const spoons = saltG / 18; // płaska łyżka soli kuchennej ≈ 18 g
+    const row = (name, base, main, sub) => '<li class="result"><span class="r-name">' + name + '<span class="r-base">' + base + "</span></span>" +
+      '<span class="r-val"><span class="r-main">' + main + "</span>" + (sub ? '<span class="r-sub">' + sub + "</span>" : "") + "</span></li>";
+    box.innerHTML = '<p class="info">Na <strong>' + numFmt(vals.mass, 3) + " kg</strong> mięsa, przy " + numFmt(vals.water, 2) + " l wody na 1 kg i stężeniu <strong>" + numFmt(vals.pct, 2) + "%</strong> wagi wody.</p>" +
+      '<ul class="results-list" aria-labelledby="b-res-title">' +
+      row("Woda (zimna, przegotowana)", numFmt(vals.water, 2) + " l na 1 kg mięsa", waterL >= 1 ? numFmt(waterL, 2) + " l" : numFmt(waterL * 1000, 0) + " ml", "tyle, żeby przykryć mięso – w razie potrzeby dolej, zachowując proporcję") +
+      row("Sól kuchenna", numFmt(vals.pct, 2) + " g na każde 100 g wody", numFmt(saltG, saltG < 10 ? 1 : 0) + " g", "≈ " + niceNum(Math.round(spoons * 4) / 4 || 0.25) + " " + plural(Math.round(spoons * 4) / 4, ["łyżka", "łyżki", "łyżek"]) + " (płaskich, ok. 18 g) – lepiej zważyć") +
+      "</ul>" +
+      '<p class="hint" style="margin-bottom:0">Dolewając wody, dodaj ' + numFmt(vals.pct * 10, 1) + " g soli na każdy dodatkowy 1 l. To samo stężenie liczone względem całej solanki: " + numFmt(ofBrine, 2) + "%.</p>";
+  };
+  for (const k in ids) document.getElementById(ids[k]).addEventListener("input", update);
+  document.getElementById("b-preset").addEventListener("change", e => {
+    if (!e.target.value) return;
+    document.getElementById("b-pct").value = numFmt(Number(e.target.value), 2);
+    e.target.value = "";
+    update();
+  });
+  document.getElementById("b-reset").onclick = () => {
+    document.getElementById("b-mass").value = BRINE_DEFAULTS.mass;
+    document.getElementById("b-pct").value = BRINE_DEFAULTS.pct;
+    document.getElementById("b-water").value = BRINE_DEFAULTS.water;
+    update();
+    toast("Przywrócono wartości domyślne.");
+  };
+  update();
+}
+
+/* ================== Kompendium wiedzy o wędzeniu ================== */
+// Opracowanie własne na podstawie przeglądu janwedzi.pl („Wędzonki – przepisy”) i ogólnych zasad
+// bezpieczeństwa żywności. Liczby to typowe wartości z literatury masarskiej – nie zastępują przepisu.
+const KNOWLEDGE_SOURCE = "https://janwedzi.pl/wedzonki-przepisy/";
+const KNOWLEDGE = [
+  { id: "podstawy", title: "Trzy rodzaje wyrobów", body:
+    "<p>W domowej wędzarni robi się trzy różne rzeczy i każda ma inne zasady:</p>" +
+    "<ul><li><strong>Wędzonki</strong> – całe kawałki mięsa (szynka, schab, karkówka, boczek, polędwica, drób). Zawsze peklowane peklosolą i zwykle po wędzeniu parzone albo pieczone.</li>" +
+    "<li><strong>Kiełbasy</strong> – mięso mielone w osłonce. Peklosól dodaje się do masy, potem wędzenie i parzenie albo pieczenie.</li>" +
+    "<li><strong>Ryby i sery</strong> – solone zwykłą solą (ryby) albo wcale (sery), bez peklosoli. Ryby wędzi się zwykle na gorąco, sery tylko na zimno.</li></ul>" +
+    "<p>Osobną grupą są wyroby surowe i suszone (np. karkówka suszona, boczek surowy wędzony) – bez parzenia, za to z długim dojrzewaniem w chłodzie.</p>" },
+
+  { id: "etapy", title: "Trzy etapy wędzonki", body:
+    "<ol><li><strong>Peklowanie</strong> – w lodówce, w 4–6°C. Typowo 5 dni w zalewie. Peklosól (sól z niewielkim dodatkiem azotynu) chroni przed jadem kiełbasianym i daje różowy kolor.</li>" +
+    "<li><strong>Osuszanie i wędzenie</strong> – najpierw ok. godziny osuszania bez dymu (50–55°C, otwarty wylot), potem kilka godzin dymu. Mokra powierzchnia nie łapie koloru i robi się gorzka.</li>" +
+    "<li><strong>Parzenie albo pieczenie</strong> – w wodzie ok. 75–80°C (ma lekko „mrugać”, nie wrzeć) albo w wędzarni, aż w najgrubszym miejscu będzie co najmniej 70°C. Mierz termometrem szpilkowym, nie na oko.</li></ol>" +
+    "<p>Po obróbce wędlinę szybko schłodzić (zimna woda albo chłodne, przewiewne miejsce) i trzymać w lodówce.</p>" },
+
+  { id: "solanka", title: "Solanka – proporcje", body:
+    "<p>Punkt wyjścia na <strong>1 kg mięsa i 5 dni peklowania</strong>:</p>" +
+    "<ul><li>ok. 0,4 l przegotowanej, zimnej wody,</li><li>46–48 g peklosoli (wersja łagodniejsza) albo 56–58 g (bardziej słona),</li>" +
+    "<li>szczypta cukru (ok. 1 g), ząbek czosnku, wywar z pieprzu, ziela angielskiego i liścia laurowego.</li></ul>" +
+    "<p>Zalewę schłodzić do ok. 4°C, zanim zalejesz mięso. Grube kawałki warto nastrzyknąć (ok. 90 ml zalewy na 1 kg, 5–6 wkłuć), żeby środek się dopeklował – inaczej po ugotowaniu widać szarozielone plamy.</p>" +
+    "<p>Krócej niż ok. 5 dni sól nie dociera do środka grubych kawałków. Bardzo długie peklowanie (ponad ~2 tygodnie) robi mięso gumowate i przesolone.</p>" +
+    "<p>W przepisach w aplikacji ilości są różne – to normalne: zależą od czasu peklowania, ilości wody i tego, czy mięso jest nastrzykiwane. Trzymaj się jednego przepisu od początku do końca.</p>" },
+
+  { id: "parametry", title: "Parametry według rodzaju", body:
+    '<div class="table-wrap"><table class="kb-table"><thead><tr><th>Wyrób</th><th>Sól na 1 kg</th><th>Drewno</th><th>Wędzenie</th><th>W środku na koniec</th></tr></thead><tbody>' +
+    "<tr><td>Szynka</td><td>46–48 g peklosoli (słona: 56–58 g), 5 dni</td><td>olcha, jesion</td><td>do 70°C, ok. 6 h</td><td>70°C</td></tr>" +
+    "<tr><td>Schab, karkówka</td><td>46–48 g peklosoli, 5 dni</td><td>olcha, buk</td><td>do 70°C, ok. 5 h</td><td>70–72°C</td></tr>" +
+    "<tr><td>Boczek</td><td>40–48 g peklosoli, 5–7 dni</td><td>olcha, jabłoń</td><td>do 70°C, ok. 5 h</td><td>70°C albo surowy wędzony</td></tr>" +
+    "<tr><td>Polędwica sopocka</td><td>20 g peklosoli + 80 g soli, 7 dni</td><td>buk, olcha</td><td>35–45°C, 2–2,5 h</td><td>parzenie w 80°C do 70°C</td></tr>" +
+    "<tr><td>Karkówka suszona</td><td>46–48 g peklosoli, 5 dni</td><td>buk</td><td>do 50°C, ok. 4 h</td><td>bez parzenia, 12–14 dni dojrzewania w 10–15°C</td></tr>" +
+    "<tr><td>Drób</td><td>46–48 g peklosoli, 5 dni</td><td>jabłoń, wiśnia</td><td>do 70°C, 4–6 h</td><td><strong>74°C</strong></td></tr>" +
+    "<tr><td>Kiełbasy</td><td>17–20 g peklosoli w masie</td><td>olcha, buk</td><td>60–80°C, 2–4 h</td><td>według przepisu, zwykle 68–72°C</td></tr>" +
+    "<tr><td>Ryby</td><td>bez peklosoli; solanka 60–100 g soli na 1 l</td><td>olcha, jabłoń, wiśnia</td><td>gorąco 60–80°C, 1–3 h</td><td>bez parzenia</td></tr>" +
+    "<tr><td>Sery</td><td>bez peklowania</td><td>olcha, buk</td><td>na zimno do 30°C, 4–8 h</td><td>bez parzenia</td></tr>" +
+    "</tbody></table></div>" +
+    '<p class="hint">Przewiń tabelę w bok, jeśli nie mieści się na ekranie.</p>' },
+
+  { id: "metody", title: "Na zimno, na ciepło, na gorąco", body:
+    "<ul><li><strong>Na zimno</strong> – do ok. 30°C, wiele godzin, często kilka dni z rzędu. Wyrób zostaje surowy; trwałość dają peklosól, dym i suszenie. Tylko dla bardzo świeżego mięsa i dobrze peklowanego.</li>" +
+    "<li><strong>Na ciepło</strong> – ok. 40–70°C. Najczęstsza metoda dla wędzonek; po niej parzenie albo dopiekanie.</li>" +
+    "<li><strong>Na gorąco</strong> – 60–90°C i więcej. Wyrób jednocześnie się wędzi i piecze – typowe dla ryb i kiełbas.</li></ul>" +
+    "<p>Dym powinien swobodnie uchodzić z komory – zbyt gęsty, „stojący” dym daje gorycz i ciemny, kwaśny nalot.</p>" },
+
+  { id: "drewno", title: "Drewno i zrębki", body:
+    "<p>Tylko drewno liściaste, suche i sezonowane (2–3 miesiące), bez kory z żywicą, farby i impregnatu. Nigdy iglaste – żywica daje gorzki, smolisty dym.</p>" +
+    "<ul><li><strong>Olcha, buk</strong> – uniwersalne, łagodne, złoty kolor. Mieszanka buk + olcha to bezpieczny wybór na start.</li>" +
+    "<li><strong>Jesion, dąb</strong> – mocniejsze, do szynek i karkówki.</li>" +
+    "<li><strong>Jabłoń, wiśnia, czereśnia</strong> – delikatne i słodkawe, dobre do drobiu i ryb.</li>" +
+    "<li><strong>Śliwa</strong> – ciemnobordowy kolor i wyraźny posmak; często dosypywana na końcu wędzenia.</li></ul>" },
+
+  { id: "ryby-sery", title: "Ryby i sery", body:
+    "<p><strong>Ryby</strong> nie potrzebują peklosoli – wystarczy sól kuchenna (natarcie albo solanka) przez kilka–kilkanaście godzin w lodówce, potem osuszanie do „papierowej” skóry i wędzenie. Wędzone na gorąco jeść w ciągu 2–3 dni, trzymając w lodówce.</p>" +
+    "<p>Ryby wędzone na zimno zostają surowe – pasożyty zabija tylko wcześniejsze mrożenie (−18°C i zimniej, co najmniej kilka dni).</p>" +
+    "<p><strong>Sery</strong> nie wymagają peklowania – mają sól w sobie. Osuszyć kilka godzin w chłodzie (10–15°C) i wędzić tylko zimnym dymem, do 30°C – cieplej ser się roztopi.</p>" },
+
+  { id: "bezpieczenstwo", title: "Bezpieczeństwo – najważniejsze zasady", body:
+    "<ul><li><strong>Peklosól, nie czysty azotyn.</strong> Używaj gotowej peklosoli ze sklepu i odważaj ją wagą. Wędzonki mięsne bez peklosoli grożą jadem kiełbasianym – nie ginie on w wędzeniu do 70°C.</li>" +
+    "<li><strong>Termometr szpilkowy.</strong> Wieprzowina co najmniej 70°C w najgrubszym miejscu, drób 74°C (próg z zaleceń USDA – w przepisach w aplikacji często pada 72°C, 74°C daje większy zapas).</li>" +
+    "<li><strong>Zimny łańcuch.</strong> Peklowanie tylko w lodówce, mięso mielone trzymaj poniżej 4°C. Gotowe wyroby szybko schłodź.</li>" +
+    "<li><strong>Wyroby surowe</strong> (wędzone na zimno, suszone) nie są dla dzieci, kobiet w ciąży i osób starszych. Wieprzowina musi być przebadana na włośnie.</li>" +
+    "<li><strong>Dzieci.</strong> Wędlin nie zaleca się dzieciom do 3. roku życia; później w małych ilościach.</li>" +
+    "<li><strong>Dym.</strong> Suche drewno liściaste i swobodny przepływ dymu ograniczają szkodliwe substancje (np. benzo[a]piren) w wędlinie.</li></ul>" +
+    "<p>W razie wątpliwości lepiej dogrzać wyrób dłużej albo go wyrzucić. To kompendium nie zastępuje porady technologa żywności.</p>" },
+
+  { id: "kalendarz", title: "Wędzonki na okazje", body:
+    "<ul><li><strong>Wielkanoc</strong> – szynka wędzona, polędwica (np. sopocka), schab.</li>" +
+    "<li><strong>Wigilia</strong> – karp i makrela wędzone.</li>" +
+    "<li><strong>Jesień i zima</strong> – karkówka suszona, boczek, kiełbasy suszone – dojrzewają wolniej i dłużej się trzymają.</li>" +
+    "<li><strong>Lato i grill</strong> – kiełbasy, schab do cienkich plastrów; wędzenie szybkie, bo trudniej o chłód do dojrzewania.</li></ul>" }
+];
+
+function renderKnowledge() {
+  titleEl.textContent = "Kompendium wiedzy";
+  navBtn.hidden = false;
+  navBtn.textContent = "← Wróć";
+  navBtn.onclick = () => goBack("#");
+  app.innerHTML =
+    '<p class="info">Najważniejsze zasady wędzenia w skrócie. Działa bez internetu.</p>' +
+    '<nav class="card kb-toc" aria-label="Spis treści"><h2>Spis treści</h2><ol>' +
+    KNOWLEDGE.map(s => '<li><a href="#wiedza" data-kb="' + s.id + '">' + esc(s.title) + "</a></li>").join("") + "</ol></nav>" +
+    KNOWLEDGE.map(s => '<section class="card kb" id="kb-' + s.id + '" tabindex="-1"><h2>' + esc(s.title) + "</h2>" + s.body + "</section>").join("") +
+    '<p class="hint">Opracowanie własne na podstawie przeglądu „Wędzonki – przepisy” z bloga <a href="' + KNOWLEDGE_SOURCE + '" target="_blank" rel="noopener">janwedzi.pl</a> i ogólnych zasad bezpieczeństwa żywności. Szczegółowe przepisy znajdziesz u autora.</p>';
+  app.querySelectorAll("[data-kb]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    const sec = document.getElementById("kb-" + a.dataset.kb);
+    sec.scrollIntoView({ block: "start" });
+    sec.focus({ preventScroll: true });
+  }));
+}
+
+/* ================== Zdjęcia offline i ekran ================== */
+const photoUrls = () => [...new Set(state.recipes.map(r => r.image).filter(Boolean))];
+let notesRecipeId = null, imagesBusy = false, imagesManual = false, imagesProgress = "";
+
+function cachedPhoto(url) {
+  if (!bridgeHas("cachedImage")) return "";
+  try { return window.NgcApp.cachedImage(url) || ""; } catch (e) { return ""; }
+}
+function photoCacheInfo() {
+  try { return JSON.parse(window.NgcApp.imageCacheInfo(JSON.stringify(photoUrls()))); } catch (e) { return { have: 0, bytes: 0 }; }
+}
+function downloadImages(urls, manual) {
+  if (!bridgeHas("downloadImages") || imagesBusy) return;
+  imagesBusy = true;
+  imagesManual = manual;
+  imagesProgress = "";
+  window.NgcApp.downloadImages(JSON.stringify(urls));
+}
+window.onImagesProgress = text => {
+  imagesProgress = text;
+  const el = document.getElementById("img-status");
+  if (el && imagesManual) el.textContent = "Pobieranie zdjęć: " + text + "…";
+};
+window.onImagesDone = json => {
+  imagesBusy = false;
+  let r = { ok: 0, failed: 0 };
+  try { r = JSON.parse(json); } catch (e) { /* nic */ }
+  if (imagesManual) toast(r.failed ? "Zapisano zdjęć: " + r.ok + ". Nie udało się: " + r.failed + " (sprawdź internet)." : "Zdjęcia są zapisane w telefonie.");
+  imagesManual = false;
+  if (location.hash === "#opcje") { const box = document.getElementById("img-box"); if (box) fillPhotoBox(); }
+  else if (!draft && notesRecipeId && r.ok) {
+    const rec = state.recipes.find(x => x.id === notesRecipeId);
+    if (rec && rec.image) renderNotes(rec);
+  }
+};
+function fillPhotoBox() {
+  const box = document.getElementById("img-box");
+  if (!box) return;
+  if (!bridgeHas("downloadImages")) {
+    box.innerHTML = '<p class="hint" style="margin-top:0">Zapisywanie zdjęć działa w aplikacji na telefonie. W przeglądarce zdjęcia wczytują się ze stron autorów.</p>';
+    return;
+  }
+  const all = photoUrls().length, info = photoCacheInfo();
+  const mb = (info.bytes / 1048576).toLocaleString("pl-PL", { maximumFractionDigits: 1 });
+  box.innerHTML = '<p style="margin-top:0">Zapisane w telefonie: <strong>' + info.have + " z " + all + "</strong> zdjęć (" + mb + " MB).</p>" +
+    '<p class="hint">Zdjęcia nie są częścią aplikacji – należą do autorów przepisów. Aplikacja pobiera je raz ze stron autorów i potem pokazuje bez internetu.</p>' +
+    '<p class="msg" id="img-status" aria-live="polite">' + (imagesBusy && imagesManual ? "Pobieranie zdjęć: " + esc(imagesProgress) + "…" : "") + "</p>" +
+    '<div class="btn-row"><button type="button" id="img-download"' + (info.have >= all || imagesBusy ? " disabled" : "") + ">Pobierz brakujące</button>" +
+    '<button type="button" id="img-clear"' + (info.have ? "" : " disabled") + ">Usuń zapisane</button></div>";
+  document.getElementById("img-download").onclick = () => { downloadImages(photoUrls(), true); fillPhotoBox(); };
+  document.getElementById("img-clear").onclick = () => {
+    if (!confirm("Usunąć zapisane zdjęcia (" + info.have + ")?\nBez internetu przepisy będą bez zdjęć, dopóki nie pobierzesz ich ponownie.")) return;
+    window.NgcApp.clearImages();
+    fillPhotoBox();
+    toast("Usunięto zapisane zdjęcia.");
+  };
+}
+
+// Ekran nie gaśnie, gdy otwarty jest przepis (ekran główny) i opcja jest włączona.
+let wakeLock = null;
+function updateKeepAwake() {
+  const h = location.hash;
+  const on = state.keepAwake !== false && !draft && !(loadProblem && loadProblem.kind === "broken") && (h === "" || h === "#");
+  if (bridgeHas("keepScreenOn")) { window.NgcApp.keepScreenOn(on); return; }
+  // W przeglądarce: Screen Wake Lock API, jeśli jest.
+  try {
+    if (on && !wakeLock && navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { wakeLock = l; l.addEventListener("release", () => { wakeLock = null; }); }).catch(() => {});
+    else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+  } catch (e) { /* nic */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") updateKeepAwake(); });
+
 // Opis/instrukcja przepisu pod wynikami (zachowuje podział na linie).
 function renderNotes(recipe) {
   const wrap = document.getElementById("notes-wrap");
   if (!wrap) return;
-  wrap.innerHTML = recipe && recipe.notes
+  let html = recipe && recipe.notes
     ? '<h2>Sposób przygotowania</h2><div class="card notes">' + esc(recipe.notes) + "</div>"
     : "";
+  // Zdjęcie wyrobu na samym końcu przepisu. W aplikacji – z pamięci telefonu (działa bez internetu);
+  // jeśli jeszcze go tam nie ma, wczytuje się ze strony autora i od razu zapisuje na później.
+  notesRecipeId = recipe ? recipe.id : null;
+  if (recipe && recipe.image) {
+    const host = (recipe.image.match(/^https:\/\/([^/]+)/) || [])[1] || "";
+    const pageUrl = recipe.source && (recipe.source.match(/https?:\/\/\S+/) || [])[0];
+    const local = cachedPhoto(recipe.image);
+    if (!local && bridgeHas("downloadImages") && !imagesBusy) downloadImages([recipe.image], false);
+    html += '<figure class="photo"><img src="' + esc(local || recipe.image) + '" alt="Zdjęcie wyrobu: ' + esc(recipe.name) + '" loading="lazy" referrerpolicy="no-referrer">' +
+      "<figcaption>Zdjęcie: " + (pageUrl ? '<a href="' + esc(pageUrl) + '" target="_blank" rel="noopener">' + esc(recipe.author || host) + "</a>" : esc(recipe.author || host)) +
+      (local ? " · zapisane w telefonie" : bridgeHas("cachedImage") ? " · zapisze się w telefonie przy połączeniu z internetem" : "") + "</figcaption></figure>";
+  }
+  wrap.innerHTML = html;
+  const img = wrap.querySelector(".photo img");
+  if (img) img.addEventListener("error", () => { img.closest("figure").hidden = true; });
 }
 
 function renderResults() {
@@ -1232,9 +2632,16 @@ function renderOptions() {
       '<div class="btn-row"><button type="button" id="bk-export">Zapisz do pliku</button><button type="button" class="danger" id="bk-delete">Usuń kopię</button></div></div>';
   }
 
+  html += '<h2>Narzędzia</h2>' + toolsRow();
+  html += '<h2>Ekran</h2><div class="card"><label class="check"><input type="checkbox" id="keep-awake"' + (state.keepAwake !== false ? " checked" : "") + ' aria-describedby="keep-awake-hint"> Nie wygaszaj ekranu przy otwartym przepisie</label>' +
+    '<p class="hint" id="keep-awake-hint">Telefon nie zaśnie, dopóki na ekranie jest przepis. W Opcjach i po wyjściu z aplikacji ekran gaśnie normalnie.</p></div>';
+  html += '<h2>Zdjęcia bez internetu</h2><div class="card" id="img-box"></div>';
   html += '<h2>Aktualizacje</h2><div id="update-box" data-where="options"></div>';
   app.innerHTML = html;
   refreshUpdateUi();
+  fillPhotoBox();
+  bindTools();
+  document.getElementById("keep-awake").onchange = e => { state.keepAwake = e.target.checked; save(); };
 
   document.getElementById("add-recipe").onclick = () => go("#nowy");
   document.getElementById("export").onclick = exportRecipes;
@@ -1459,13 +2866,16 @@ function presetFor(name) {
 
 function newDraft(recipe) {
   if (!recipe) {
-    return { id: null, name: "", baseKg: "1", notes: "", source: "", errors: {},
+    return { id: null, name: "", baseKg: "1", notes: "", source: "", image: "", author: "", kind: "", errors: {},
       ingredients: [newDraftIngredient()] };
   }
   return {
     id: recipe.id, name: recipe.name, baseKg: numFmt(recipe.baseKg, 3).replace(/\s/g, ""), errors: {},
     notes: recipe.notes || "",
     source: recipe.source || "",
+    image: recipe.image || "",
+    author: recipe.author || "",
+    kind: recipe.kind || "",
     ingredients: recipe.ingredients.map(i => ({
       key: uid(), preset: presetFor(i.name), name: i.name,
       amount: numFmt(i.amount, 4).replace(/\s/g, ""), unit: i.unit,
@@ -1499,7 +2909,17 @@ function renderEditor() {
     '<p class="hint" id="f-base-hint">Na tyle mięsa są podane ilości składników poniżej. Zwykle 1 kg.</p>' +
     '<label for="f-source">Źródło (opcjonalnie)</label>' +
     '<input type="text" id="f-source" data-f="source" autocomplete="off" maxlength="' + LIMITS.source + '" placeholder="np. adres strony albo „od dziadka”" value="' + esc(d.source) + '" aria-describedby="f-source-hint">' +
-    '<p class="hint" id="f-source-hint">Pokaże się nad wynikami. Adres strony (https://…) da się kliknąć.</p></div>';
+    '<p class="hint" id="f-source-hint">Pokaże się nad wynikami. Adres strony (https://…) da się kliknąć.</p>' +
+    '<label for="f-image">Zdjęcie – adres obrazka (opcjonalnie)</label>' +
+    '<input type="url" id="f-image" data-f="image" autocomplete="off" inputmode="url" maxlength="' + LIMITS.source + '" placeholder="https://…" value="' + esc(d.image) + '" aria-invalid="' + !!e.image + '" aria-describedby="f-image-msg f-image-hint">' +
+    '<p class="msg" id="f-image-msg">' + esc(e.image || "") + "</p>" +
+    '<p class="hint" id="f-image-hint">Pokaże się na końcu przepisu, gdy jest internet.</p>' +
+    '<div class="two-col"><div><label for="f-author">Twórca (opcjonalnie)</label>' +
+    '<input type="text" id="f-author" data-f="author" list="author-list" autocomplete="off" maxlength="' + LIMITS.author + '" placeholder="puste = Moje" value="' + esc(d.author) + '" aria-describedby="f-author-hint"></div>' +
+    '<div><label for="f-kind">Rodzaj mięsa</label><select id="f-kind" data-f="kind"><option value="">– brak –</option>' +
+    KINDS.map(k => '<option value="' + k + '"' + (k === d.kind ? " selected" : "") + ">" + k + "</option>").join("") + "</select></div></div>" +
+    '<datalist id="author-list">' + [...new Set(state.recipes.map(r => r.author).filter(Boolean))].map(a => '<option value="' + esc(a) + '">').join("") + "</datalist>" +
+    '<p class="hint" id="f-author-hint">Do filtrów na ekranie głównym. Bez twórcy przepis trafia do „Moje przepisy”.</p></div>';
 
   html += '<h2 id="ings-title">Składniki</h2>';
   if (e.list) html += '<p class="msg" style="margin-bottom:10px">' + esc(e.list) + "</p>";
@@ -1670,6 +3090,8 @@ function saveDraft() {
     }
   });
 
+  const image = d.image.trim();
+  if (image && !/^https:\/\/[^\s"'<>]+$/.test(image)) { e.image = "Wpisz adres zaczynający się od https://"; bad++; }
   if (bad) {
     e.summary = "Nie zapisano – popraw " + (bad === 1 ? "zaznaczone pole" : "zaznaczone pola (" + bad + ")") + ".";
     d.errors = e;
@@ -1688,6 +3110,10 @@ function saveDraft() {
   if (notes) recipe.notes = notes;
   const source = d.source.trim();
   if (source) recipe.source = source;
+  if (image) recipe.image = image;
+  const author = d.author.trim().slice(0, LIMITS.author);
+  if (author) recipe.author = author;
+  if (KINDS.includes(d.kind)) recipe.kind = d.kind;
   const idx = state.recipes.findIndex(r => r.id === recipe.id);
   if (idx >= 0) state.recipes[idx] = recipe;
   else { state.recipes.push(recipe); state.selectedId = recipe.id; }
@@ -1840,6 +3266,13 @@ if (loadProblem && loadProblem.kind === "nostorage") {
 }
 upd.info = readUpdateStore().info || null;
 route();
+// Zdjęcia do pracy bez internetu: brakujące pobierają się w tle po starcie (raz na uruchomienie).
+if (bridgeHas("downloadImages") && navigator.onLine !== false) {
+  setTimeout(() => {
+    const info = photoCacheInfo();
+    if (info.have < photoUrls().length) downloadImages(photoUrls(), false);
+  }, 3000);
+}
 if (hasBridge()) {
   const last = readUpdateStore().lastCheck || 0;
   if (Date.now() - last > CHECK_EVERY_MS) checkForUpdate(false);
