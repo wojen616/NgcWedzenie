@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a23b2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NgcWedzenie">
+<title>NgcWedzenie</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --card: #ffffff;
+    --text: #2b2622;
+    --muted: #6f655c;
+    --line: #e4ddd3;
+    --accent: #a23b2a;
+    --accent-dark: #842f21;
+    --accent-soft: #f7e6e1;
+    --error: #b3261e;
+    --error-soft: #fdecea;
+    --ok: #2e6b3a;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px;
+    line-height: 1.45;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+    background: var(--accent); color: #fff;
+  }
+  header h1 { font-size: 1.15rem; margin: 0; line-height: 1.2; }
+  header button {
+    min-height: 44px; padding: 8px 14px; margin: 0;
+    background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.5);
+    font-size: 1rem;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 120px; }
+  h2 { font-size: 1.2rem; margin: 20px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input[type="text"], select, textarea {
+    width: 100%; min-width: 0; min-height: 54px;
+    font: inherit; font-size: 1.15rem;
+    padding: 10px 14px;
+    border: 1.5px solid #c9bfb3; border-radius: 10px;
+    background: #fff; color: var(--text);
+  }
+  select { appearance: none; -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+    background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+  input:focus, select:focus, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--error); background-color: var(--error-soft); }
+  .input-row { display: flex; align-items: center; gap: 10px; }
+  .unit { font-weight: 700; color: var(--muted); }
+  .mass-input { font-size: 1.6rem !important; font-weight: 700; max-width: 200px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    min-height: 54px; padding: 12px 18px; border-radius: 12px;
+    border: 1.5px solid var(--accent); background: #fff; color: var(--accent);
+  }
+  button.primary { background: var(--accent); color: #fff; }
+  button.primary:active { background: var(--accent-dark); }
+  button.danger { border-color: var(--error); color: var(--error); }
+  button.block { display: block; width: 100%; margin-top: 12px; }
+  .msg { color: var(--error); font-size: 1rem; margin: 6px 0 0; }
+  .msg:empty { display: none; }
+  .hint { color: var(--muted); font-size: .95rem; margin: 6px 0 0; }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.45; font-size: 1.05rem !important; }
+  .notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .info { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
+  .empty { text-align: center; color: var(--muted); }
+
+
+  /* wyniki */
+  .result {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid var(--line);
+  }
+  .result:last-child { border-bottom: 0; }
+  .result .r-name { font-weight: 600; }
+  .result .r-base { display: block; color: var(--muted); font-size: .9rem; font-weight: 400; }
+  .result .r-note { display: block; color: #8a5a12; font-size: .85rem; font-weight: 400; font-style: italic; }
+  .result .r-val { text-align: right; flex-shrink: 0; max-width: 55%; }
+  .result .r-main { display: block; font-size: 1.35rem; font-weight: 800; color: var(--accent-dark); }
+  .result .r-sub { display: block; color: var(--muted); font-size: .9rem; }
+
+  /* opcje */
+  .opt-item .name { font-weight: 700; font-size: 1.1rem; }
+  .opt-item .meta { color: var(--muted); font-size: .95rem; }
+  .opt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .opt-actions button { margin: 0; }
+
+  /* edytor */
+  .ing-card { border-left: 4px solid var(--accent); }
+  .ing-head { display: flex; justify-content: space-between; align-items: center; }
+  .ing-head strong { color: var(--muted); font-size: .95rem; }
+  .ing-head button { min-height: 44px; padding: 6px 12px; font-size: .95rem; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .error-box { background: var(--error-soft); color: var(--error); border: 1px solid var(--error); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-weight: 600; }
+  .actions-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: grid; grid-template-columns: 1fr 2fr; gap: 10px;
+    padding: 12px 16px; padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid var(--line);
+  }
+  .actions-bar button { margin: 0; }
+  @media (min-width: 680px) { .actions-bar { padding-left: calc(50% - 304px); padding-right: calc(50% - 304px); } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+    background: #2b2622; color: #fff; padding: 12px 18px; border-radius: 10px;
+    font-size: 1rem; z-index: 20; max-width: 90vw; text-align: center;
+  }
+  .toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">NgcWedzenie</h1>
+  <button type="button" id="nav-btn">Opcje</button>
+</header>
+<main id="app"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ================== Dane i stałe ================== */
+const STORAGE_KEY = "przelicznik-miesa-v1";
+const GLASS_ML = 250;     // 1 szklanka
+const TSP_PER_TBSP = 3;   // 1 łyżka = 3 łyżeczki
+
+const UNITS = {
+  g:        { label: "g" },
+  kg:       { label: "kg" },
+  ml:       { label: "ml" },
+  l:        { label: "l" },
+  lyzeczka: { label: "łyżeczki", forms: ["łyżeczka", "łyżeczki", "łyżeczek"] },
+  lyzka:    { label: "łyżki",    forms: ["łyżka", "łyżki", "łyżek"] },
+  szklanka: { label: "szklanki", forms: ["szklanka", "szklanki", "szklanek"] },
+  szt:      { label: "sztuki (szt.)" }
+};
+
+// Składniki do wyboru z listy: sugerowana jednostka i przybliżona waga 1 płaskiej łyżeczki (g).
+const PRESETS = [
+  ["Woda", "l", 5], ["Sól", "g", 6], ["Peklosól", "g", 6], ["Cukier", "g", 4],
+  ["Czosnek (ząbki)", "szt", 3], ["Czosnek granulowany", "lyzeczka", 3],
+  ["Pieprz czarny", "lyzeczka", 2.5], ["Liść laurowy", "szt", 0.3],
+  ["Ziele angielskie", "szt", 2], ["Jałowiec", "szt", 1.5], ["Majeranek", "lyzeczka", 0.6],
+  ["Kolendra", "lyzeczka", 2], ["Gorczyca", "lyzeczka", 3.5], ["Papryka słodka", "lyzeczka", 2.3],
+  ["Cebula", "szt", 3], ["Sok z ogórków kiszonych", "ml", 5]
+].map(([name, unit, gPerTsp]) => ({ name, unit, gPerTsp }));
+const CUSTOM = "__wlasny__";
+
+// Numer wersji wstawia build.ps1 przy budowaniu APK (z version.properties).
+const APP_VERSION = "@@APP_VERSION@@";
+function versionText() {
+  return APP_VERSION.startsWith("@@") ? "Wersja deweloperska (poza APK)" : "Wersja " + APP_VERSION;
+}
+const DEFAULT_G_PER_TSP = 3; // dla własnych składników – można zmienić w edytorze
+
+const isSpoon = unit => unit === "lyzeczka" || unit === "lyzka";
+
+// Waga 1 łyżeczki dla składnika: zapisana w przepisie, z listy albo domyślna.
+function gramsPerTsp(ing) {
+  if (ing.gPerTsp > 0) return ing.gPerTsp;
+  const p = PRESETS.find(x => x.name === ing.name);
+  return p ? p.gPerTsp : DEFAULT_G_PER_TSP;
+}
+
+// Przepisy wbudowane. Każdy ma stały identyfikator "builtin": nowy przepis dopisany tutaj
+// pojawi się na telefonie po aktualizacji, ale tylko raz – usunięty nie wraca sam.
+const BUILTINS = [
+  {
+    builtin: "poledwica-wieprzowa",
+    name: "Polędwica wieprzowa",
+    baseKg: 1,
+    ingredients: [
+      { name: "Woda", amount: 1, unit: "l" },
+      { name: "Peklosól", amount: 30, unit: "g" },
+      { name: "Sól kamienna niejodowana", amount: 30, unit: "g" },
+      { name: "Pieprz młotkowany", amount: 0.5, unit: "lyzeczka", gPerTsp: 2.5 },
+      { name: "Kolendra", amount: 0.5, unit: "lyzeczka", gPerTsp: 2 },
+      { name: "Sok z ogórków kiszonych", amount: 0.5, unit: "szklanka" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: peklować w lodówce (2–6°C). Przepis nie podaje obróbki termicznej – bez parzenia lub podpiekania mięso po wędzeniu jest surowe. Najbezpieczniej doprowadzić je do co najmniej 68–70°C w środku (sprawdzać sondą).",
+      "",
+      "Peklować w solance 3 dni.",
+      "Mięso nakłuć widelcem (bez szprycowania).",
+      "Przed wędzeniem umyć."
+    ].join("\n")
+  },
+  {
+    builtin: "filet-z-kurczaka",
+    name: "Wędzony filet z kurczaka",
+    baseKg: 3,
+    ingredients: [
+      { name: "Sól + peklosól (mieszanina)", amount: 60, unit: "g", note: "w oryginale bez podziału na sól i peklosól" },
+      { name: "Pieprz cayenne", amount: 2, unit: "lyzeczka", gPerTsp: 1.8 },
+      { name: "Pieprz", amount: 1, unit: "lyzeczka", gPerTsp: 2.5, note: "w oryginale: „pieprz zwykły” – nie wiadomo, czy czarny i czy mielony" },
+      { name: "Kozieratka mielona", amount: 1, unit: "lyzeczka", gPerTsp: 3.5 }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: drób zawsze dopiekać do co najmniej 70°C w środku najgrubszego kawałka (sprawdzać sondą). Peklować wyłącznie w lodówce. Po wyjęciu z wędzarni szybko schłodzić i trzymać w lodówce.",
+      "",
+      "1. Filety dokładnie obsypać mieszaniną przypraw, trzymać w lodówce 5 dni.",
+      "2. Przepłukać wodą i osuszyć.",
+      "3. Zawiesić na hakach i zostawić w chłodnym miejscu, żeby ociekły.",
+      "4. Wędzarnię rozgrzać do 50°C (osuszanie i termoobieg), powiesić mięso i dosuszyć.",
+      "5. Podnieść do 60°C, zapalić zrębki i wędzić ok. 2 godzin, do ładnego koloru.",
+      "6. Wyłączyć dym, kominek przymknąć do połowy, podnieść do 90°C i podpiekać do 70°C w środku mięsa.",
+      "7. Wyłączyć wędzarnię i zostawić filety jeszcze chwilę – temperatura w środku dalej rośnie.",
+      "8. Jeść na gorąco albo na zimno."
+    ].join("\n")
+  },
+  {
+    builtin: "boczek-klasyczny",
+    name: "Boczek wędzony klasyczny",
+    baseKg: 5,
+    ingredients: [
+      { name: "Woda", amount: 5, unit: "l" },
+      { name: "Peklosól", amount: 350, unit: "g" },
+      { name: "Ziele angielskie", amount: 10, unit: "g" },
+      { name: "Liść laurowy", amount: 5, unit: "g" },
+      { name: "Tymianek suszony", amount: 10, unit: "g" },
+      { name: "Czosnek (ząbki)", amount: 3, unit: "szt", note: "w oryginale: „trzy takie niewielkie” – bez jednostki" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: zalewę z przyprawami dolewać dopiero całkowicie wystudzoną, peklować w lodówce (2–6°C). Podpiekać do 70–72°C w środku. Po podpieczeniu nie zostawiać długo w cieple (np. na noc w ciepłej wędzarni) – schłodzić i przechowywać w lodówce.",
+      "",
+      "W nagraniu nie pada masa boczku – przyjęto 1 l zalewy na 1 kg mięsa (5 l na 5 kg). Peklosól: 70 g na 1 l wody.",
+      "",
+      "1. Ziele angielskie, liść laurowy i tymianek zalać 1 l wrzątku i całkowicie wystudzić.",
+      "2. W wiadrze wymieszać pozostałe 4 l zimnej wody z peklosolą, dodać lekko rozgnieciony czosnek.",
+      "3. Boczek przekroić wzdłuż na pół, włożyć do wiadra i zalać wystudzonym naparem z przyprawami.",
+      "4. Peklować 4 dni w lodówce, bez nastrzykiwania.",
+      "5. Wyjąć, przebić skórę i nabić boczek na haki.",
+      "6. Osuszać w wędzarni w 45°C z wentylatorem i uchylonym daszkiem, aż będzie suchy.",
+      "7. Wędzić ok. 3,5 godziny, do ładnego koloru.",
+      "8. Podnieść temperaturę do 85°C i podpiekać do 70–72°C w środku boczku.",
+      "9. Można zostawić na noc w wędzarni. Kroić w paski."
+    ].join("\n")
+  },
+  {
+    builtin: "karkowka-dojrzewajaca",
+    name: "Karkówka dojrzewająca podwędzana",
+    baseKg: 1.5,
+    ingredients: [
+      { name: "Sól", amount: 200, unit: "g" },
+      { name: "Cukier", amount: 100, unit: "g" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: to wyrób surowy – mięso nie jest ani parzone, ani pieczone. Autor używa zwykłej soli bez peklosoli; azotyn z peklosoli chroni przed jadem kiełbasianym (botulizm), więc bezpieczniej zastąpić nią część lub całość soli. Wieprzowina musi być przebadana na włośnie (mięso ze sklepu jest badane; z uboju domowego – zbadać u weterynarza). Dojrzewać w chłodzie (ok. 10–15°C) i przewiewie, nie w cieple. Wyrobów surowych nie podawać dzieciom, kobietom w ciąży i osobom starszym.",
+      "",
+      "W nagraniu nie pada masa mięsa – to jedna karkówka, przyjęto ok. 1,5 kg. Mięso obtacza się w nadmiarze soli z cukrem, więc dokładna proporcja nie jest krytyczna.",
+      "Mięso musi być pierwszej świeżości.",
+      "",
+      "1. Karkówkę opłukać w zimnej wodzie.",
+      "2. Wymieszać sól z cukrem i dokładnie obtoczyć całe mięso.",
+      "3. Przykryć i trzymać w lodówce 48 godzin, kilka razy przełożyć.",
+      "4. Bardzo dokładnie wypłukać z soli i cukru w zimnej wodzie.",
+      "5. Nabić na hak i osuszać 12 godzin w chłodnym, przewiewnym miejscu.",
+      "6. Wędzarnię rozgrzać i przesuszyć ok. pół godziny – wnętrze musi być suche.",
+      "7. Wędzić na zimno, do 30°C (nie więcej), 2–3 godziny na drewnie bukowym, do lekko żółtego koloru.",
+      "8. Powiesić w suchym, chłodnym, przewiewnym miejscu i dojrzewać 2 tygodnie (można nawet do 2 miesięcy).",
+      "9. Kroić bardzo cienko. Przechowywać w lodówce."
+    ].join("\n")
+  },
+  {
+    builtin: "schab-wedzony",
+    name: "Schab wędzony",
+    baseKg: 4,
+    ingredients: [
+      { name: "Woda", amount: 1.7, unit: "l" },
+      { name: "Peklosól", amount: 130, unit: "g" },
+      { name: "Liść laurowy", amount: 4, unit: "szt", note: "w oryginale: „kilka liści”" },
+      { name: "Czosnek (ząbki)", amount: 4, unit: "szt", note: "w oryginale: „kilka ząbków”" },
+      { name: "Ziele angielskie", amount: 6, unit: "szt", note: "w oryginale: „kilka ziaren”" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: wędzenie w 60°C nie dogrzewa mięsa do bezpiecznej temperatury – autor sam mówi, że schab wychodzi „jakby półsurowy”. To wyrób surowy: wieprzowina musi być przebadana na włośnie, nie podawać dzieciom, kobietom w ciąży i osobom starszym. Kto woli wyrób w pełni bezpieczny, niech po wędzeniu sparzy lub podpiecze schab do 68–70°C w środku. Peklować w lodówce (2–6°C), osuszać w chłodnym miejscu.",
+      "",
+      "Solanka ma ok. 76 g peklosoli na 1 l wody.",
+      "",
+      "1. Peklosól rozpuścić w wodzie, dodać liście laurowe, pokrojony czosnek i ziele angielskie.",
+      "2. Zalać schab solanką tak, żeby był cały przykryty.",
+      "3. Peklować w lodówce ok. 7 dni.",
+      "4. Wyjąć i każdy kawałek dokładnie osuszyć ręcznikiem papierowym.",
+      "5. Nabić na haki i osuszać 8–12 godzin w przewiewnym miejscu – mięso musi być suche.",
+      "6. Wędzić na drewnie bukowym w temperaturze do 60°C, ok. 5 godzin.",
+      "7. Wystudzić i kroić dopiero następnego dnia, gdy jest zimny i zwięzły."
+    ].join("\n")
+  }
+];
+
+function builtinRecipe(b) {
+  return JSON.parse(JSON.stringify(Object.assign({ id: uid() }, b)));
+}
+
+// Czy wbudowany przepis jest na liście (starsze wersje nie zapisywały pola "builtin").
+function hasBuiltin(b) {
+  return state.recipes.some(r => r.builtin === b.builtin ||
+    (b.builtin === "poledwica-wieprzowa" && !r.builtin && r.name === b.name));
+}
+
+/* ================== Pomocnicze ================== */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+const numFmt = (n, maxDec) => new Intl.NumberFormat("pl-PL", { maximumFractionDigits: maxDec }).format(n);
+
+// Tekst z pola -> liczba (akceptuje przecinek i kropkę).
+function parseNumber(raw) {
+  const text = String(raw).trim().replace(/\s+/g, "").replace(",", ".");
+  if (text === "") return { error: "empty" };
+  if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(text)) return { error: "invalid" };
+  const value = Number(text);
+  if (!Number.isFinite(value)) return { error: "invalid" };
+  if (value < 0) return { error: "negative" };
+  return { value };
+}
+
+// Polska odmiana: 1 łyżeczka, 2–4 łyżeczki, 5+ łyżeczek, ułamki: łyżeczki.
+function plural(q, forms) {
+  if (!Number.isInteger(q)) return forms[1];
+  if (q === 1) return forms[0];
+  const m10 = q % 10, m100 = q % 100;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return forms[1];
+  return forms[2];
+}
+
+// 1.25 -> "1 ¼", 0.5 -> "½"
+function fractionText(q) {
+  const whole = Math.floor(q);
+  const rest = Math.round((q - whole) * 4) / 4;
+  const sym = { 0: "", 0.25: "¼", 0.5: "½", 0.75: "¾" }[rest];
+  if (whole === 0) return sym || "0";
+  return sym ? whole + " " + sym : String(whole);
+}
+
+// Ładny zapis liczby: ułamki dla wielokrotności ¼, w innym razie do 2 miejsc.
+function niceNum(x) {
+  if (x > 0 && Math.abs(x * 4 - Math.round(x * 4)) < 1e-9) return fractionText(x);
+  return numFmt(x, 2);
+}
+
+// Liczba łyżeczek -> łyżeczki (do 3) lub łyżki, zaokrąglone praktycznie.
+function spoonText(tsp) {
+  if (tsp < 0.125) return "szczypta";
+  if (tsp < TSP_PER_TBSP) {
+    const q = Math.max(0.25, Math.round(tsp * 4) / 4);
+    return fractionText(q) + " " + plural(q, UNITS.lyzeczka.forms);
+  }
+  const q = Math.round((tsp / TSP_PER_TBSP) * 2) / 2;
+  return fractionText(q) + " " + plural(q, UNITS.lyzka.forms);
+}
+
+// Ilość bazowa do wyświetlenia, np. "½ łyżeczki", "30 g".
+function amountText(amount, unit) {
+  const u = UNITS[unit];
+  if (u.forms) return niceNum(amount) + " " + plural(amount, u.forms);
+  if (unit === "szt") return numFmt(amount, 2) + " szt.";
+  return numFmt(amount, 3) + " " + u.label;
+}
+
+// Szacowana waga dla ilości w łyżeczkach/łyżkach, np. "ok. 3,1 g".
+function spoonGrams(amount, unit, gPerTsp) {
+  const g = (unit === "lyzka" ? amount * TSP_PER_TBSP : amount) * gPerTsp;
+  return "ok. " + numFmt(g, g < 10 ? 1 : 0) + " g";
+}
+
+// Wynik w praktycznych jednostkach: { main, sub }.
+// gPerTsp – waga łyżeczki, używana do oszacowania gramów przy łyżeczkach i łyżkach.
+function resultText(total, unit, gPerTsp) {
+  if (unit === "ml" || unit === "l") {
+    const ml = unit === "l" ? total * 1000 : total;
+    if (ml >= 1000) return { main: numFmt(ml / 1000, 2) + " l", sub: numFmt(Math.round(ml), 0) + " ml" };
+    return { main: numFmt(ml, ml < 10 ? 1 : 0) + " ml", sub: ml >= 100 ? numFmt(ml / 1000, 2) + " l" : "" };
+  }
+  if (unit === "g" || unit === "kg") {
+    const g = unit === "kg" ? total * 1000 : total;
+    if (g >= 1000) return { main: numFmt(g / 1000, 2) + " kg", sub: numFmt(Math.round(g), 0) + " g" };
+    return { main: numFmt(g, g < 10 ? 1 : 0) + " g", sub: "" };
+  }
+  if (unit === "lyzeczka" || unit === "lyzka") {
+    const tsp = unit === "lyzka" ? total * TSP_PER_TBSP : total;
+    const exact = Math.round(total * 100) / 100;
+    return {
+      main: spoonText(tsp),
+      sub: "dokładnie " + numFmt(exact, 2) + " " + plural(exact, UNITS[unit].forms) + " · " + spoonGrams(total, unit, gPerTsp)
+    };
+  }
+  if (unit === "szklanka") {
+    const q = Math.round(total * 4) / 4;
+    const main = q === 0 ? "mniej niż ¼ szklanki" : fractionText(q) + " " + plural(q, UNITS.szklanka.forms);
+    return { main, sub: "ok. " + numFmt(Math.round(total * GLASS_ML), 0) + " ml" };
+  }
+  // sztuki: zaokrąglamy do pełnych, pokazujemy też dokładny wynik
+  const rounded = Math.max(1, Math.round(total));
+  const exact = Math.round(total * 10) / 10;
+  return { main: rounded + " szt.", sub: Number.isInteger(exact) ? "" : "dokładnie " + numFmt(exact, 1) + " szt." };
+}
+
+function ingredientsCount(n) {
+  return n + " " + plural(n, ["składnik", "składniki", "składników"]);
+}
+
+/* ================== Zapis lokalny ================== */
+// seenBuiltins – wbudowane przepisy, które już raz zostały dodane (żeby usunięte nie wracały).
+let state = { recipes: [], selectedId: null, mass: "1", seenBuiltins: [] };
+
+function isValidRecipe(r) {
+  return r && typeof r.name === "string" && r.baseKg > 0 && Array.isArray(r.ingredients) &&
+    r.ingredients.every(i => i && typeof i.name === "string" && UNITS[i.unit] && i.amount > 0) &&
+    (r.notes === undefined || typeof r.notes === "string");
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      state.recipes = (data.recipes || []).filter(isValidRecipe);
+      state.selectedId = data.selectedId || null;
+      state.mass = typeof data.mass === "string" ? data.mass : "1";
+      // Wersje do 1.3 miały tylko polędwicę, dodaną przy pierwszym uruchomieniu.
+      state.seenBuiltins = Array.isArray(data.seenBuiltins) ? data.seenBuiltins : ["poledwica-wieprzowa"];
+    }
+  } catch (e) {
+    state.recipes = [];
+    state.seenBuiltins = [];
+  }
+  // Dokładamy wbudowane przepisy, których ten telefon jeszcze nie dostał.
+  let added = false;
+  for (const b of BUILTINS) {
+    if (state.seenBuiltins.includes(b.builtin)) continue;
+    if (!hasBuiltin(b)) state.recipes.push(builtinRecipe(b));
+    state.seenBuiltins.push(b.builtin);
+    added = true;
+  }
+  if (added) save();
+  if (!state.recipes.some(r => r.id === state.selectedId)) {
+    state.selectedId = state.recipes.length ? state.recipes[0].id : null;
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    toast("Nie udało się zapisać na urządzeniu – zmiany znikną po zamknięciu.");
+  }
+}
+
+let toastTimer;
+function toast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+/* ================== Nawigacja ================== */
+// Ekrany: "#" (główny), "#opcje", "#nowy", "#edytuj-<id>". Przycisk "wstecz" telefonu działa.
+function go(hash) {
+  history.pushState({ inApp: true }, "", hash);
+  route();
+}
+function goBack(fallback) {
+  if (history.state && history.state.inApp) history.back();
+  else { history.replaceState(null, "", fallback); route(); }
+}
+window.addEventListener("popstate", route);
+
+const app = document.getElementById("app");
+const titleEl = document.getElementById("title");
+const navBtn = document.getElementById("nav-btn");
+let draft = null; // edytowany przepis
+
+function route() {
+  const h = location.hash;
+  if (h === "#opcje") { draft = null; renderOptions(); }
+  else if (h === "#nowy") {
+    if (!draft || draft.id !== null) draft = newDraft(null);
+    renderEditor();
+  } else if (h.startsWith("#edytuj-")) {
+    const id = decodeURIComponent(h.slice(8));
+    const recipe = state.recipes.find(r => r.id === id);
+    if (!recipe) { history.replaceState(null, "", "#opcje"); return route(); }
+    if (!draft || draft.id !== id) draft = newDraft(recipe);
+    renderEditor();
+  } else { draft = null; renderMain(); }
+  window.scrollTo(0, 0);
+}
+
+/* ================== Ekran główny ================== */
+function renderMain() {
+  titleEl.textContent = "NgcWedzenie";
+  navBtn.textContent = "Opcje";
+  navBtn.onclick = () => go("#opcje");
+
+  if (!state.recipes.length) {
+    app.innerHTML =
+      '<div class="card empty"><p>Nie masz jeszcze żadnego przepisu.</p>' +
+      '<button type="button" class="primary block" id="add-first">+ Dodaj przepis</button></div>';
+    document.getElementById("add-first").onclick = () => go("#nowy");
+    return;
+  }
+
+  // Lista rozwijana – strona nie rośnie przy wielu przepisach.
+  let html = '<div class="card"><label for="recipe-select">Przepis</label><select id="recipe-select">';
+  for (const r of state.recipes) {
+    html += '<option value="' + esc(r.id) + '"' + (r.id === state.selectedId ? " selected" : "") + ">" + esc(r.name) + "</option>";
+  }
+  html += '</select><p class="hint" id="recipe-meta"></p></div>';
+  html += '<h2>Ile masz mięsa?</h2><div class="card">' +
+    '<label for="mass">Masa mięsa</label>' +
+    '<div class="input-row"><input type="text" id="mass" class="mass-input" inputmode="decimal" autocomplete="off" aria-describedby="mass-msg" value="' + esc(state.mass) + '"><span class="unit">kg</span></div>' +
+    '<p class="msg" id="mass-msg" role="alert"></p></div>';
+  html += '<h2>Potrzebne składniki</h2><div class="card" id="results" aria-live="polite"></div><div id="notes-wrap"></div>';
+  app.innerHTML = html;
+
+  const select = document.getElementById("recipe-select");
+  const showMeta = () => {
+    const r = state.recipes.find(x => x.id === state.selectedId);
+    document.getElementById("recipe-meta").textContent =
+      r ? "na " + numFmt(r.baseKg, 3) + " kg mięsa · " + ingredientsCount(r.ingredients.length) : "";
+  };
+  select.addEventListener("change", () => {
+    state.selectedId = select.value;
+    save();
+    showMeta();
+    renderResults();
+  });
+  showMeta();
+  document.getElementById("mass").addEventListener("input", e => {
+    state.mass = e.target.value;
+    save();
+    renderResults();
+  });
+  renderResults();
+}
+
+function massError(p) {
+  if (p.error === "empty") return "Wpisz, ile masz mięsa, np. 2,5.";
+  if (p.error === "invalid") return "To nie jest poprawna liczba. Wpisz np. 1,5 (bez liter i jednostek).";
+  if (p.error === "negative") return "Masa nie może być ujemna.";
+  if (p.value === 0) return "Masa musi być większa od zera.";
+  if (p.value > 1000) return "To bardzo dużo – podaj masę do 1000 kg.";
+  return "";
+}
+
+// Opis/instrukcja przepisu pod wynikami (zachowuje podział na linie).
+function renderNotes(recipe) {
+  const wrap = document.getElementById("notes-wrap");
+  if (!wrap) return;
+  wrap.innerHTML = recipe && recipe.notes
+    ? '<h2>Sposób przygotowania</h2><div class="card notes">' + esc(recipe.notes) + "</div>"
+    : "";
+}
+
+function renderResults() {
+  const box = document.getElementById("results");
+  const input = document.getElementById("mass");
+  const msg = document.getElementById("mass-msg");
+  const recipe = state.recipes.find(r => r.id === state.selectedId);
+  const p = parseNumber(state.mass);
+  const err = massError(p);
+  msg.textContent = err;
+  input.setAttribute("aria-invalid", err ? "true" : "false");
+
+  renderNotes(recipe);
+  if (!recipe) { box.innerHTML = '<p class="empty">Wybierz przepis z listy powyżej.</p>'; return; }
+  if (err) { box.innerHTML = '<p class="empty">Wpisz poprawną masę mięsa, aby zobaczyć wyniki.</p>'; return; }
+
+  const kg = p.value;
+  const factor = kg / recipe.baseKg;
+  let html = '<p class="info"><strong>' + esc(recipe.name) + "</strong><br>Przepis jest na " + numFmt(recipe.baseKg, 3) +
+    " kg mięsa. Ty masz <strong>" + numFmt(kg, 3) + " kg</strong>, więc każdą ilość mnożymy × <strong>" + numFmt(factor, 3) + "</strong>.</p>";
+  for (const ing of recipe.ingredients) {
+    const g = gramsPerTsp(ing);
+    const r = resultText(ing.amount * factor, ing.unit, g);
+    const baseGrams = isSpoon(ing.unit) ? " (" + spoonGrams(ing.amount, ing.unit, g) + ")" : "";
+    html += '<div class="result"><div class="r-name">' + esc(ing.name) +
+      '<span class="r-base">w przepisie: ' + amountText(ing.amount, ing.unit) + baseGrams + "</span>" +
+      (ing.note ? '<span class="r-note">' + esc(ing.note) + "</span>" : "") + "</div>" +
+      '<div class="r-val"><span class="r-main">' + r.main + "</span>" + (r.sub ? '<span class="r-sub">' + r.sub + "</span>" : "") + "</div></div>";
+  }
+  box.innerHTML = html;
+}
+
+/* ================== Opcje: lista przepisów ================== */
+function renderOptions() {
+  titleEl.textContent = "Opcje – moje przepisy";
+  navBtn.textContent = "← Wróć";
+  navBtn.onclick = () => goBack("#");
+
+  let html = '<button type="button" class="primary block" id="add-recipe" style="margin-top:0">+ Dodaj nowy przepis</button><h2>Zapisane przepisy</h2>';
+  if (!state.recipes.length) html += '<div class="card empty"><p>Brak przepisów.</p></div>';
+  for (const r of state.recipes) {
+    html += '<div class="card opt-item"><div class="name">' + esc(r.name) + "</div>" +
+      '<div class="meta">na ' + numFmt(r.baseKg, 3) + " kg mięsa · " + ingredientsCount(r.ingredients.length) + "</div>" +
+      '<div class="opt-actions"><button type="button" data-edit="' + esc(r.id) + '">Edytuj</button>' +
+      '<button type="button" class="danger" data-del="' + esc(r.id) + '">Usuń</button></div></div>';
+  }
+  const missing = BUILTINS.filter(b => !hasBuiltin(b));
+  if (missing.length) {
+    html += '<button type="button" class="block" id="restore">Przywróć wbudowane przepisy (' + missing.length + ")</button>" +
+      '<p class="hint">' + missing.map(b => esc(b.name)).join(", ") + "</p>";
+  }
+  html += '<p class="hint" id="app-version" style="text-align:center;margin-top:28px">' + esc(versionText()) + "</p>";
+  app.innerHTML = html;
+
+  document.getElementById("add-recipe").onclick = () => go("#nowy");
+  const restore = document.getElementById("restore");
+  if (restore) restore.onclick = () => {
+    for (const b of missing) state.recipes.push(builtinRecipe(b));
+    if (!state.recipes.some(r => r.id === state.selectedId)) state.selectedId = state.recipes[0].id;
+    save();
+    renderOptions();
+    toast(missing.length === 1 ? "Przywrócono przepis." : "Przywrócono " + missing.length + " przepisy.");
+  };
+  app.querySelectorAll("[data-edit]").forEach(b => { b.onclick = () => go("#edytuj-" + encodeURIComponent(b.dataset.edit)); });
+  app.querySelectorAll("[data-del]").forEach(b => {
+    b.onclick = () => {
+      const r = state.recipes.find(x => x.id === b.dataset.del);
+      if (!r || !confirm("Usunąć przepis „" + r.name + "”?\nTej operacji nie można cofnąć.")) return;
+      state.recipes = state.recipes.filter(x => x.id !== r.id);
+      if (state.selectedId === r.id) state.selectedId = state.recipes.length ? state.recipes[0].id : null;
+      save();
+      renderOptions();
+      toast("Usunięto przepis.");
+    };
+  });
+}
+
+/* ================== Edytor przepisu ================== */
+function presetFor(name) {
+  return PRESETS.some(p => p.name === name) ? name : CUSTOM;
+}
+
+function newDraft(recipe) {
+  if (!recipe) {
+    return { id: null, name: "", baseKg: "1", notes: "", errors: {},
+      ingredients: [newDraftIngredient()] };
+  }
+  return {
+    id: recipe.id, name: recipe.name, baseKg: numFmt(recipe.baseKg, 3).replace(/\s/g, ""), errors: {},
+    notes: recipe.notes || "",
+    ingredients: recipe.ingredients.map(i => ({
+      key: uid(), preset: presetFor(i.name), name: i.name,
+      amount: numFmt(i.amount, 4).replace(/\s/g, ""), unit: i.unit,
+      gPerTsp: numFmt(gramsPerTsp(i), 2).replace(/\s/g, ""),
+      note: i.note || ""
+    }))
+  };
+}
+
+function newDraftIngredient() {
+  return { key: uid(), preset: "", name: "", amount: "", unit: "g", gPerTsp: numFmt(DEFAULT_G_PER_TSP, 2), note: "" };
+}
+
+function renderEditor() {
+  const d = draft, e = d.errors;
+  titleEl.textContent = d.id ? "Edycja przepisu" : "Nowy przepis";
+  navBtn.textContent = "← Wróć";
+  navBtn.onclick = () => goBack("#opcje");
+
+  let html = "";
+  if (e.summary) html += '<div class="error-box" role="alert">' + esc(e.summary) + "</div>";
+  html += '<div class="card">' +
+    '<label for="f-name">Nazwa przepisu</label>' +
+    '<input type="text" id="f-name" data-f="name" autocomplete="off" placeholder="np. Solanka do schabu" value="' + esc(d.name) + '" aria-invalid="' + !!e.name + '">' +
+    '<p class="msg">' + esc(e.name || "") + "</p>" +
+    '<label for="f-base">Bazowa masa mięsa</label>' +
+    '<div class="input-row"><input type="text" id="f-base" data-f="baseKg" inputmode="decimal" autocomplete="off" value="' + esc(d.baseKg) + '" aria-invalid="' + !!e.baseKg + '"><span class="unit">kg</span></div>' +
+    '<p class="msg">' + esc(e.baseKg || "") + "</p>" +
+    '<p class="hint">Na tyle mięsa są podane ilości składników poniżej. Zwykle 1 kg.</p></div>';
+
+  html += "<h2>Składniki</h2>";
+  if (e.list) html += '<p class="msg" style="margin-bottom:10px">' + esc(e.list) + "</p>";
+
+  d.ingredients.forEach((ing, i) => {
+    const ie = (e.ings && e.ings[i]) || {};
+    const pid = "ing-" + ing.key;
+    let opts = '<option value=""' + (ing.preset === "" ? " selected" : "") + ">– wybierz składnik –</option>";
+    for (const p of PRESETS) opts += '<option value="' + esc(p.name) + '"' + (ing.preset === p.name ? " selected" : "") + ">" + esc(p.name) + "</option>";
+    opts += '<option value="' + CUSTOM + '"' + (ing.preset === CUSTOM ? " selected" : "") + ">✎ Własny składnik…</option>";
+    let units = "";
+    for (const [k, u] of Object.entries(UNITS)) units += '<option value="' + k + '"' + (ing.unit === k ? " selected" : "") + ">" + u.label + "</option>";
+
+    html += '<div class="card ing-card">' +
+      '<div class="ing-head"><strong>Składnik ' + (i + 1) + "</strong>" +
+      '<button type="button" class="danger" data-remove="' + i + '">Usuń</button></div>' +
+      '<label for="' + pid + '-p">Składnik</label>' +
+      '<select id="' + pid + '-p" data-i="' + i + '" data-f="preset" aria-invalid="' + !!ie.preset + '">' + opts + "</select>" +
+      '<p class="msg">' + esc(ie.preset || "") + "</p>";
+    if (ing.preset === CUSTOM) {
+      html += '<label for="' + pid + '-n">Nazwa własnego składnika</label>' +
+        '<input type="text" id="' + pid + '-n" data-i="' + i + '" data-f="name" autocomplete="off" placeholder="np. Imbir" value="' + esc(ing.name) + '" aria-invalid="' + !!ie.name + '">' +
+        '<p class="msg">' + esc(ie.name || "") + "</p>";
+    }
+    html += '<div class="two-col"><div><label for="' + pid + '-a">Ilość</label>' +
+      '<input type="text" id="' + pid + '-a" data-i="' + i + '" data-f="amount" inputmode="decimal" autocomplete="off" placeholder="np. 30" value="' + esc(ing.amount) + '" aria-invalid="' + !!ie.amount + '"></div>' +
+      '<div><label for="' + pid + '-u">Jednostka</label>' +
+      '<select id="' + pid + '-u" data-i="' + i + '" data-f="unit">' + units + "</select></div></div>" +
+      '<p class="msg">' + esc(ie.amount || "") + "</p>" +
+      '<label for="' + pid + '-o">Uwaga do składnika (opcjonalnie)</label>' +
+      '<input type="text" id="' + pid + '-o" data-i="' + i + '" data-f="note" autocomplete="off" maxlength="200" placeholder="np. w oryginale: „kilka”" value="' + esc(ing.note) + '">';
+    if (isSpoon(ing.unit)) {
+      html += '<label for="' + pid + '-g">Waga 1 łyżeczki</label>' +
+        '<div class="input-row"><input type="text" id="' + pid + '-g" data-i="' + i + '" data-f="gPerTsp" inputmode="decimal" autocomplete="off" value="' + esc(ing.gPerTsp) + '" aria-invalid="' + !!ie.gPerTsp + '"><span class="unit">g</span></div>' +
+        '<p class="msg">' + esc(ie.gPerTsp || "") + "</p>" +
+        '<p class="hint">Przybliżenie – służy tylko do pokazania szacowanej wagi obok łyżeczek. Możesz je zmienić.</p>';
+    }
+    html += "</div>";
+  });
+
+  html += '<button type="button" class="block" id="add-ing">+ Dodaj składnik</button>';
+  html += "<h2>Opis i instrukcja</h2>" +
+    '<div class="card"><label for="f-notes">Sposób przygotowania (opcjonalnie)</label>' +
+    '<textarea id="f-notes" data-f="notes" rows="6" maxlength="4000" placeholder="np. Peklować 3 dni w chłodzie, codziennie obrócić. Przed wędzeniem umyć i osuszyć.">' + esc(d.notes) + "</textarea>" +
+    '<p class="hint">Pojawi się pod składnikami na ekranie głównym. Każdy krok możesz wpisać w nowej linii.</p></div>';
+  html += '<div class="actions-bar"><button type="button" id="cancel">Anuluj</button>' +
+    '<button type="button" class="primary" id="save">Zapisz przepis</button></div>';
+  app.innerHTML = html;
+
+  document.getElementById("add-ing").onclick = () => {
+    d.ingredients.push(newDraftIngredient());
+    renderEditor();
+    const sel = document.getElementById("ing-" + d.ingredients[d.ingredients.length - 1].key + "-p");
+    sel.scrollIntoView({ block: "center" });
+    sel.focus();
+  };
+  document.getElementById("cancel").onclick = () => goBack("#opcje");
+  document.getElementById("save").onclick = saveDraft;
+  app.querySelectorAll("[data-remove]").forEach(b => {
+    b.onclick = () => {
+      d.ingredients.splice(Number(b.dataset.remove), 1);
+      if (d.errors.ings) d.errors = {}; // indeksy się zmieniły – czyścimy komunikaty
+      renderEditor();
+    };
+  });
+}
+
+// Wpisywanie w edytorze – aktualizujemy szkic bez przerysowania (pole nie traci fokusu).
+app.addEventListener("input", ev => {
+  if (!draft) return;
+  const t = ev.target, f = t.dataset.f;
+  if (!f) return;
+  if (t.dataset.i === undefined) draft[f] = t.value;
+  else if (f !== "preset" && f !== "unit") draft.ingredients[Number(t.dataset.i)][f] = t.value;
+});
+app.addEventListener("change", ev => {
+  if (!draft) return;
+  const t = ev.target, f = t.dataset.f, i = t.dataset.i;
+  if (i === undefined || (f !== "preset" && f !== "unit")) return;
+  const ing = draft.ingredients[Number(i)];
+  if (f === "unit") {
+    const toggled = isSpoon(ing.unit) !== isSpoon(t.value);
+    ing.unit = t.value;
+    if (toggled) renderEditor(); // pokaż / ukryj pole "Waga 1 łyżeczki"
+    return;
+  }
+  ing.preset = t.value;
+  if (t.value === CUSTOM) {
+    if (PRESETS.some(p => p.name === ing.name)) {
+      ing.name = "";
+      ing.gPerTsp = numFmt(DEFAULT_G_PER_TSP, 2);
+    }
+  } else if (t.value) {
+    const p = PRESETS.find(x => x.name === t.value);
+    ing.name = p.name;
+    ing.unit = p.unit; // sugerowana jednostka
+    ing.gPerTsp = numFmt(p.gPerTsp, 2);
+  }
+  renderEditor();
+  const next = document.getElementById("ing-" + ing.key + (t.value === CUSTOM ? "-n" : "-a"));
+  if (next) next.focus();
+});
+
+function numberError(p, what) {
+  if (p.error === "empty") return "Podaj " + what + ".";
+  if (p.error === "invalid") return "To nie jest poprawna liczba. Wpisz np. 1,5.";
+  if (p.error === "negative") return "Wartość nie może być ujemna.";
+  if (p.value === 0) return "Wartość musi być większa od zera.";
+  return "";
+}
+
+function saveDraft() {
+  const d = draft, e = { ings: {} };
+  let bad = 0;
+  const name = d.name.trim();
+  if (!name) { e.name = "Podaj nazwę przepisu."; bad++; }
+  const base = parseNumber(d.baseKg);
+  const baseErr = numberError(base, "bazową masę mięsa");
+  if (baseErr) { e.baseKg = baseErr; bad++; }
+  if (!d.ingredients.length) { e.list = "Dodaj co najmniej jeden składnik."; bad++; }
+
+  const ingredients = [];
+  d.ingredients.forEach((ing, i) => {
+    const ie = {};
+    if (!ing.preset) ie.preset = "Wybierz składnik z listy.";
+    else if (ing.preset === CUSTOM && !ing.name.trim()) ie.name = "Wpisz nazwę składnika.";
+    const a = parseNumber(ing.amount);
+    const aErr = numberError(a, "ilość");
+    if (aErr) ie.amount = aErr;
+    let g = null;
+    if (isSpoon(ing.unit)) {
+      g = parseNumber(ing.gPerTsp);
+      const gErr = numberError(g, "wagę 1 łyżeczki");
+      if (gErr) ie.gPerTsp = gErr;
+    }
+    if (Object.keys(ie).length) { e.ings[i] = ie; bad += Object.keys(ie).length; }
+    else {
+      const item = { name: ing.name.trim(), amount: a.value, unit: ing.unit };
+      if (ing.note.trim()) item.note = ing.note.trim();
+      if (g) item.gPerTsp = g.value;
+      ingredients.push(item);
+    }
+  });
+
+  if (bad) {
+    e.summary = "Nie zapisano – popraw " + (bad === 1 ? "zaznaczone pole" : "zaznaczone pola (" + bad + ")") + ".";
+    d.errors = e;
+    renderEditor();
+    window.scrollTo(0, 0);
+    const first = app.querySelector('[aria-invalid="true"]');
+    if (first) first.focus({ preventScroll: true });
+    return;
+  }
+
+  const recipe = { id: d.id || uid(), name, baseKg: base.value, ingredients };
+  const existing = state.recipes.find(r => r.id === recipe.id);
+  if (existing && existing.builtin) recipe.builtin = existing.builtin; // edytowany wbudowany zostaje wbudowanym
+  const notes = d.notes.trim();
+  if (notes) recipe.notes = notes;
+  const idx = state.recipes.findIndex(r => r.id === recipe.id);
+  if (idx >= 0) state.recipes[idx] = recipe;
+  else { state.recipes.push(recipe); state.selectedId = recipe.id; }
+  save();
+  draft = null;
+  toast("Zapisano przepis „" + recipe.name + "”.");
+  goBack("#opcje");
+}
+
+/* ================== Start ================== */
+load();
+route();
+</script>
+</body>
+</html>

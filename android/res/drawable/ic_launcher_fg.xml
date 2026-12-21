@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drewniana wędzarnia: złoto, miedź i grafit. Źródło do podglądu: docs/ikona.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+
+    <!-- dym -->
+    <path android:pathData="M66,28 C62.5,26.5 69.5,25 65.5,23 C63,21.8 64.5,20.6 62.5,20"
+        android:strokeColor="#E6E8B84E" android:strokeWidth="2.2" android:strokeLineCap="round" />
+    <path android:pathData="M60,26.5 C58,25.5 61.5,24 59,22.6"
+        android:strokeColor="#8CC9C2B8" android:strokeWidth="1.5" android:strokeLineCap="round" />
+
+    <!-- komin -->
+    <path android:pathData="M63,31 L69,31 L69,43 L63,43 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="63" android:startY="0" android:endX="69" android:endY="0">
+                <item android:offset="0" android:color="#FFB8693A" />
+                <item android:offset="1" android:color="#FF6E3A1C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62,29 L70,29 L70,31.5 L62,31.5 Z" android:fillColor="#FF2E2B28" />
+
+    <!-- ściany z desek -->
+    <path android:pathData="M37,49 L71,49 L71,82 L37,82 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="37" android:startY="49" android:endX="71" android:endY="82">
+                <item android:offset="0" android:color="#FFE0AC48" />
+                <item android:offset="0.55" android:color="#FFB9782E" />
+                <item android:offset="1" android:color="#FF7E4520" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M45.5,49 L45.5,82 M54,49 L54,58 M62.5,49 L62.5,82"
+        android:strokeColor="#FF2A1E14" android:strokeWidth="0.9" />
+    <path android:pathData="M40,53 C40.6,60 39.6,68 40.4,78 M67.5,52 C68.2,62 67,70 67.8,79"
+        android:strokeColor="#59F2CB72" android:strokeWidth="0.6" />
+
+    <!-- drzwi z żarem i wiszącymi kiełbasami -->
+    <path android:pathData="M46.5,58 L61.5,58 L61.5,82 L46.5,82 Z" android:fillColor="#FF1A1918" />
+    <path android:pathData="M46.5,58 L61.5,58 L61.5,82 L46.5,82 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="81" android:gradientRadius="11">
+                <item android:offset="0" android:color="#FFFFD36A" />
+                <item android:offset="0.45" android:color="#BFE08A2E" />
+                <item android:offset="1" android:color="#001A1918" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M47.5,61.5 L60.5,61.5" android:strokeColor="#FF8C8680" android:strokeWidth="1" />
+    <path android:pathData="M50,62 L50,72 M54,62 L54,74 M58,62 L58,72"
+        android:strokeColor="#FFC4703A" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M49.4,64 L49.4,69 M53.4,64 L53.4,71 M57.4,64 L57.4,69"
+        android:strokeColor="#99F0C060" android:strokeWidth="0.6" android:strokeLineCap="round" />
+    <path android:pathData="M46.5,58 L61.5,58 L61.5,82 L46.5,82 Z"
+        android:strokeColor="#FFE8B84E" android:strokeWidth="1.2" />
+
+    <!-- dach -->
+    <path android:pathData="M33,49 L75,49 L75,51 L33,51 Z" android:fillColor="#FF1E1C1A" />
+    <path android:pathData="M31,49.5 L54,30 L77,49.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="30" android:endX="54" android:endY="49">
+                <item android:offset="0" android:color="#FFD98E4E" />
+                <item android:offset="1" android:color="#FF8A4A22" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M31,49.5 L54,30 L77,49.5"
+        android:strokeColor="#FFF0C35A" android:strokeWidth="1.3"
+        android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M40,45.5 L54,34 L68,45.5"
+        android:strokeColor="#B36E3A1C" android:strokeWidth="0.8" />
+
+    <!-- podstawa -->
+    <path android:pathData="M35,82 L73,82 L73,84.5 L35,84.5 Z" android:fillColor="#FF2E2B28" />
+</vector>

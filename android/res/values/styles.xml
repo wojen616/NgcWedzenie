@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#A23B2A</color>
+    <color name="accent_dark">#842F21</color>
+    <color name="bg">#F6F3EE</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:colorPrimaryDark">@color/accent_dark</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/accent_dark</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>
