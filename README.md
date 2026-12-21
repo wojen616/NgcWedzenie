@@ -23,7 +23,7 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 - Lista zapisanych przepisów (rozwijana) z wyszukiwarką. Wybierasz przepis, wpisujesz masę mięsa w kg i od razu widzisz przeliczone ilości.
 - Ulubione przepisy są na górze listy.
 - Przeliczoną listę składników można skopiować do schowka (z nazwą przepisu i masą mięsa).
-- W Opcjach możesz dodawać, edytować, duplikować i usuwać przepisy.
+- Opcje są krótkie: na górze Aktualizacje, potem przycisk „Przepisy”, ekran, zdjęcia i narzędzia. Dodawanie, edycja, duplikowanie, usuwanie i kopia w pliku są na osobnym ekranie Opcje → Przepisy.
 - Każdy przepis ma nazwę, bazową masę mięsa (domyślnie 1 kg) i składniki z listy albo własne. Kolejność składników zmienisz strzałkami ↑ ↓.
 - Jednostki: g, kg, ml, l, łyżeczki, łyżki, szklanki, sztuki.
 - Przy łyżeczkach i łyżkach pokazuje też szacowaną wagę w gramach (wagę 1 łyżeczki można zmienić w edytorze).
@@ -32,7 +32,7 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 - Własne przepisy można wyeksportować do pliku i zaimportować z pliku (np. na nowy telefon).
 - Każdy przepis może mieć opis ze sposobem przygotowania, a składnik – krótką uwagę (np. "w oryginale: kilka").
 - Każdy przepis może mieć źródło (np. adres strony). Widać je nad wynikami, a link otwiera się w przeglądarce.
-- Ponad 80 wbudowanych przepisów: własne i z filmów na YouTube oraz z blogów blog.tradismak.pl, browin.pl i wedzarnia-elektryczna.pl. Każdy ma źródło (link do oryginału) i notkę o bezpieczeństwie. Nowe wbudowane przepisy dochodzą same po aktualizacji; usunięte można przywrócić w Opcjach.
+- Ponad 80 wbudowanych przepisów: własne i z filmów na YouTube oraz z blogów blog.tradismak.pl, browin.pl i wedzarnia-elektryczna.pl. Każdy ma źródło (link do oryginału) i notkę o bezpieczeństwie. Nowe wbudowane przepisy dochodzą same po aktualizacji; usunięte można przywrócić w Opcje → Przepisy.
 - Filtry na ekranie głównym: według twórcy (np. Tradismak, Browin, Moje przepisy) i rodzaju mięsa (wieprzowina, drób, ryby, wołowina, inne). Twórcę i rodzaj można ustawić też we własnym przepisie.
 - Zdjęcie wyrobu na końcu przepisu. Zdjęcia należą do autorów, więc nie ma ich w pliku APK: aplikacja pobiera je raz ze stron autorów do pamięci telefonu i potem pokazuje bez internetu (Opcje → „Zdjęcia bez internetu”: pobierz brakujące albo usuń zapisane).
 - **Kalkulator solanki** (zwykła solanka: woda + sól, bez peklosoli – głównie ryby). Wpisujesz masę, a aplikacja podaje wodę i sól w gramach, litrach i łyżkach. Sól liczy w gramach na 1 l wody (jak w polskich przepisach), domyślnie 60 g/l i 1 l wody na 1 kg; obie wartości można zmienić albo wybrać proporcję z polskich przepisów (47–100 g/l).
@@ -47,17 +47,17 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 
 **Przeliczanie.** Na ekranie głównym wybierz przepis (możesz wpisać w polu „Szukaj przepisu” fragment nazwy albo składnika, np. „czosnek”), potem wpisz masę mięsa, np. `2,5`. Wyniki pojawiają się od razu. Przycisk „☆ Ulubiony” przenosi przepis na górę listy, a „Kopiuj listę składników” kopiuje wynik do schowka, np. żeby wkleić go do notatki albo wiadomości.
 
-**Własny przepis.** Opcje → „+ Dodaj nowy przepis”. Żeby zmienić wbudowany przepis i zachować oryginał, użyj „Duplikuj” – kopia otworzy się w edytorze i zapisze się jako nowy przepis.
+**Własny przepis.** Opcje → Przepisy → „+ Dodaj nowy przepis”. Żeby zmienić wbudowany przepis i zachować oryginał, użyj „Duplikuj” – kopia otworzy się w edytorze i zapisze się jako nowy przepis.
 
 **Kalkulatory.** Na ekranie głównym przyciski „🧂 Solanka” i „🥩 Peklowanie”. Wpisz masę mięsa. Pod spodem możesz zmienić proporcje albo wybrać je z listy polskich przepisów. Woda ma całkowicie przykryć mięso, a mięso ma leżeć w lodówce (2–6°C).
 
-**Kopia w pliku.** Opcje → „Eksportuj moje przepisy do pliku” zapisuje Twoje własne przepisy (bez wbudowanych – są w aplikacji) do pliku `.json` w wybranym miejscu, np. na Dysku Google. Na innym telefonie: Opcje → „Importuj przepisy z pliku”. Import tylko dodaje przepisy:
+**Kopia w pliku.** Opcje → Przepisy → „Eksportuj moje przepisy do pliku” zapisuje Twoje własne przepisy (bez wbudowanych – są w aplikacji) do pliku `.json` w wybranym miejscu, np. na Dysku Google. Na innym telefonie: Opcje → Przepisy → „Importuj przepisy z pliku”. Import tylko dodaje przepisy:
 - przepisy, które już masz (ta sama nazwa i treść), są pomijane,
 - przepis o tej samej nazwie, ale innej treści, dostaje dopisek „(import)”,
 - błędne przepisy są pomijane, a po imporcie widać listę z powodami,
 - przed dodaniem aplikacja pokazuje podsumowanie i pyta o zgodę.
 
-**Gdy zapisanych danych nie da się odczytać.** Aplikacja niczego wtedy nie nadpisuje. Pokazuje ekran z trzema możliwościami: odzyskać przepisy, które da się odczytać, zapisać dane do pliku albo zacząć od nowa. Kopia nieczytelnych danych zostaje na telefonie (Opcje → „Kopia nieczytelnych danych”). Pojedyncze uszkodzone przepisy też nie znikają po cichu – aplikacja o nich informuje, a w Opcjach można zapisać je do pliku.
+**Gdy zapisanych danych nie da się odczytać.** Aplikacja niczego wtedy nie nadpisuje. Pokazuje ekran z trzema możliwościami: odzyskać przepisy, które da się odczytać, zapisać dane do pliku albo zacząć od nowa. Kopia nieczytelnych danych zostaje na telefonie (Opcje → Przepisy → „Kopia nieczytelnych danych”). Pojedyncze uszkodzone przepisy też nie znikają po cichu – aplikacja o nich informuje, a w Opcje → Przepisy można zapisać je do pliku.
 
 ## Budowanie (Windows)
 

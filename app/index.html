@@ -1926,7 +1926,7 @@ function toast(text) {
 }
 
 /* ================== Nawigacja ================== */
-// Ekrany: "#" (główny), "#opcje", "#nowy", "#edytuj-<id>". Przycisk "wstecz" telefonu działa.
+// Ekrany: "#" (główny), "#opcje", "#przepisy", "#nowy", "#edytuj-<id>", "#solanka", "#peklowanie", "#wiedza". Przycisk "wstecz" telefonu działa.
 function go(hash) {
   history.pushState({ inApp: true }, "", hash);
   route();
@@ -1945,9 +1945,10 @@ let draft = null; // edytowany przepis
 let routedOnce = false;
 function route() {
   const h = location.hash;
-  if (h !== "#opcje") importReport = null; // raport importu widać tylko w Opcjach, do wyjścia
+  if (h !== "#przepisy") importReport = null; // raport importu widać tylko na liście przepisów, do wyjścia
   if (loadProblem && loadProblem.kind === "broken") { draft = null; renderRecovery(); }
   else if (h === "#opcje") { draft = null; renderOptions(); }
+  else if (h === "#przepisy") { draft = null; renderRecipes(); }
   else if (h === "#wiedza") { draft = null; renderKnowledge(); }
   else if (h === "#solanka") { draft = null; renderBrine(); }
   else if (h === "#peklowanie") { draft = null; renderCuring(); }
@@ -1958,7 +1959,7 @@ function route() {
     const copy = h.startsWith("#kopia-");
     const id = decodeURIComponent(h.slice(copy ? 7 : 8));
     const recipe = state.recipes.find(r => r.id === id);
-    if (!recipe) { history.replaceState(null, "", "#opcje"); return route(); }
+    if (!recipe) { history.replaceState(null, "", "#przepisy"); return route(); }
     if (copy) {
       // Kopia: edytor z treścią przepisu, zapis tworzy nowy przepis (Anuluj niczego nie dodaje).
       if (!draft || draft.copyOf !== id) {
@@ -2196,7 +2197,7 @@ function damagedNotice() {
 function bindDamagedNotice() {
   const open = document.getElementById("dmg-open");
   if (!open) return;
-  open.onclick = () => go("#opcje");
+  open.onclick = () => go("#przepisy");
   document.getElementById("dmg-hide").onclick = () => { damagedDismissed = true; renderMain(); };
 }
 
@@ -2742,9 +2743,30 @@ function copyListText() {
 
 /* ================== Opcje: lista przepisów ================== */
 function renderOptions() {
-  titleEl.textContent = "Opcje – moje przepisy";
+  titleEl.textContent = "Opcje";
   navBtn.textContent = "← Wróć";
   navBtn.onclick = () => goBack("#");
+  navBtn.hidden = false;
+  const own = state.recipes.filter(r => !r.builtin).length;
+  let html = '<h2 style="margin-top:0">Aktualizacje</h2><div id="update-box" data-where="options"></div>';
+  html += '<h2>Przepisy</h2><button type="button" class="block" id="open-recipes" style="margin-top:0">Przepisy – dodaj, edytuj, usuń, kopia w pliku</button>' +
+    '<p class="hint">Zapisane: ' + state.recipes.length + ", w tym własne: " + own + (state.damaged.length ? " · ⚠ uszkodzone: " + state.damaged.length : "") + ".</p>";
+  html += '<h2>Ekran</h2><div class="card"><label class="check"><input type="checkbox" id="keep-awake"' + (state.keepAwake !== false ? " checked" : "") + ' aria-describedby="keep-awake-hint"> Nie wygaszaj ekranu przy otwartym przepisie</label>' +
+    '<p class="hint" id="keep-awake-hint">Telefon nie zaśnie, dopóki na ekranie jest przepis. W Opcjach i po wyjściu z aplikacji ekran gaśnie normalnie.</p></div>';
+  html += '<h2>Zdjęcia bez internetu</h2><div class="card" id="img-box"></div>';
+  html += '<h2>Narzędzia</h2>' + toolsRow();
+  app.innerHTML = html;
+  refreshUpdateUi();
+  fillPhotoBox();
+  bindTools();
+  document.getElementById("open-recipes").onclick = () => go("#przepisy");
+  document.getElementById("keep-awake").onchange = e => { state.keepAwake = e.target.checked; save(); };
+}
+
+function renderRecipes() {
+  titleEl.textContent = "Przepisy";
+  navBtn.textContent = "← Wróć";
+  navBtn.onclick = () => goBack("#opcje");
 
   navBtn.hidden = false;
   const own = state.recipes.filter(r => !r.builtin);
@@ -2786,29 +2808,20 @@ function renderOptions() {
       '<div class="btn-row"><button type="button" id="bk-export">Zapisz do pliku</button><button type="button" class="danger" id="bk-delete">Usuń kopię</button></div></div>';
   }
 
-  html += '<h2>Narzędzia</h2>' + toolsRow();
-  html += '<h2>Ekran</h2><div class="card"><label class="check"><input type="checkbox" id="keep-awake"' + (state.keepAwake !== false ? " checked" : "") + ' aria-describedby="keep-awake-hint"> Nie wygaszaj ekranu przy otwartym przepisie</label>' +
-    '<p class="hint" id="keep-awake-hint">Telefon nie zaśnie, dopóki na ekranie jest przepis. W Opcjach i po wyjściu z aplikacji ekran gaśnie normalnie.</p></div>';
-  html += '<h2>Zdjęcia bez internetu</h2><div class="card" id="img-box"></div>';
-  html += '<h2>Aktualizacje</h2><div id="update-box" data-where="options"></div>';
   app.innerHTML = html;
-  refreshUpdateUi();
-  fillPhotoBox();
-  bindTools();
-  document.getElementById("keep-awake").onchange = e => { state.keepAwake = e.target.checked; save(); };
 
   document.getElementById("add-recipe").onclick = () => go("#nowy");
   document.getElementById("export").onclick = exportRecipes;
   document.getElementById("import").onclick = openTextFile;
   const closeReport = document.getElementById("report-close");
-  if (closeReport) closeReport.onclick = () => { importReport = null; renderOptions(); titleEl.focus(); };
+  if (closeReport) closeReport.onclick = () => { importReport = null; renderRecipes(); titleEl.focus(); };
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   on("dmg-export", () => saveTextFile("ngcwedzenie-uszkodzone-przepisy-" + today() + ".json", "application/json", JSON.stringify(state.damaged, null, 2)));
   on("dmg-delete", () => {
     if (!confirm("Usunąć uszkodzone przepisy (" + state.damaged.length + ")?\nTej operacji nie można cofnąć. Jeśli chcesz je zachować, najpierw zapisz je do pliku.")) return;
     state.damaged = [];
     save();
-    renderOptions();
+    renderRecipes();
     titleEl.focus();
     toast("Usunięto uszkodzone przepisy.");
   });
@@ -2818,7 +2831,7 @@ function renderOptions() {
   on("bk-delete", () => {
     if (!confirm("Usunąć kopię nieczytelnych danych?\nTej operacji nie można cofnąć.")) return;
     try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* nic */ }
-    renderOptions();
+    renderRecipes();
     titleEl.focus();
     toast("Usunięto kopię.");
   });
@@ -2828,7 +2841,7 @@ function renderOptions() {
     for (const b of missing) state.recipes.push(builtinRecipe(b));
     if (!state.recipes.some(r => r.id === state.selectedId)) state.selectedId = state.recipes[0].id;
     save();
-    renderOptions();
+    renderRecipes();
     toast(missing.length === 1 ? "Przywrócono przepis." : "Przywrócono " + missing.length + " przepisy.");
   };
   app.querySelectorAll("[data-edit]").forEach(b => { b.onclick = () => go("#edytuj-" + encodeURIComponent(b.dataset.edit)); });
@@ -2839,7 +2852,7 @@ function renderOptions() {
       state.recipes = state.recipes.filter(x => x.id !== r.id);
       if (state.selectedId === r.id) state.selectedId = state.recipes.length ? state.recipes[0].id : null;
       save();
-      renderOptions();
+      renderRecipes();
       titleEl.focus();
       toast("Usunięto przepis.");
     };
@@ -2919,7 +2932,7 @@ function handleImport(text) {
   const plan = planImport(text);
   if (plan.error) {
     importReport = { error: plan.error };
-    if (location.hash !== "#opcje") go("#opcje"); else { renderOptions(); titleEl.focus(); }
+    if (location.hash !== "#przepisy") go("#przepisy"); else { renderRecipes(); titleEl.focus(); }
     return;
   }
   const renamed = plan.add.filter(a => a.renamedFrom);
@@ -2937,7 +2950,7 @@ function handleImport(text) {
     save();
   }
   importReport = plan;
-  if (location.hash !== "#opcje") go("#opcje"); else { renderOptions(); titleEl.focus(); }
+  if (location.hash !== "#przepisy") go("#przepisy"); else { renderRecipes(); titleEl.focus(); }
   toast(plan.add.length ? "Dodano przepisy: " + plan.add.length + "." : "Nic nowego do dodania.");
 }
 
@@ -3048,7 +3061,7 @@ function renderEditor() {
   titleEl.textContent = d.id ? "Edycja przepisu" : d.copyOf ? "Kopia przepisu" : "Nowy przepis";
   navBtn.hidden = false;
   navBtn.textContent = "← Wróć";
-  navBtn.onclick = () => goBack("#opcje");
+  navBtn.onclick = () => goBack("#przepisy");
 
   let html = "";
   if (e.summary) html += '<div class="error-box" role="alert">' + esc(e.summary) + "</div>";
@@ -3134,7 +3147,7 @@ function renderEditor() {
     sel.scrollIntoView({ block: "center" });
     sel.focus();
   };
-  document.getElementById("cancel").onclick = () => goBack("#opcje");
+  document.getElementById("cancel").onclick = () => goBack("#przepisy");
   document.getElementById("save").onclick = saveDraft;
   app.querySelectorAll("[data-remove]").forEach(b => {
     b.onclick = () => {
@@ -3274,7 +3287,7 @@ function saveDraft() {
   save();
   draft = null;
   toast("Zapisano przepis „" + recipe.name + "”.");
-  goBack("#opcje");
+  goBack("#przepisy");
 }
 
 /* ================== Aktualizacje (tylko w aplikacji na telefonie) ================== */
