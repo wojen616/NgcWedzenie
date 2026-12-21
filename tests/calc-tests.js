@@ -130,6 +130,18 @@
     load();
     return ok || [r1.source, r1.author, r2.source];
   });
+  t("migracja 7: boczek, karkówka i schab podpisane twórcami", () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const ids = Object.keys(SOURCE_FIXES_V7);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ metaVersion: 6, seenBuiltins: BUILTINS.map(b => b.builtin),
+      recipes: ids.map((id, i) => { const b = BUILTINS.find(x => x.builtin === id); return { id: "y" + i, builtin: id, name: b.name, baseKg: b.baseKg, ingredients: b.ingredients, source: SOURCE_FIXES_V7[id].from.source, author: SOURCE_FIXES_V7[id].from.author }; }) }));
+    load();
+    const ok = ids.length === 3 && ids.every((id, i) => { const r = state.recipes.find(x => x.id === "y" + i); const b = BUILTINS.find(x => x.builtin === id); return r.source === b.source && r.author === b.author && /youtube\.com\/watch/.test(r.source); });
+    if (saved === null) localStorage.removeItem(STORAGE_KEY); else localStorage.setItem(STORAGE_KEY, saved);
+    load();
+    return ok;
+  });
+  t("każdy wbudowany przepis ma twórcę i źródło", () => { const bad = BUILTINS.filter(b => !b.author || !b.source || /link nieznany/.test(b.source)).map(b => b.builtin); return !bad.length || bad; });
   t("notki: bez pouczeń w żadnym przepisie", () => {
     const bad = BUILTINS.filter(b => /nie podawać|bezpieczniej|dla pewności|pełnego bezpieczeństwa|kto woli|nie są dla|nie jest dla/i.test(b.notes)).map(b => b.builtin);
     return !bad.length || bad;
