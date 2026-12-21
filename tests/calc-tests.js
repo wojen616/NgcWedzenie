@@ -88,6 +88,27 @@
   t("import: ta sama nazwa, inna treść → kopia pod nową nazwą", () => { const r = cleanRecipe(state.recipes[0]); r.baseKg = r.baseKg + 1; const p = planImport(JSON.stringify([r])); return p.add.length === 1 && p.add[0].renamedFrom === r.name && p.add[0].recipe.name !== r.name || p; });
   t("import: zły przepis zgłoszony", () => planImport(JSON.stringify([{ name: "Zły", baseKg: 1, ingredients: [] }])).bad.length === 1);
 
+  /* ---------- Aktualizacja notek wędzenia na zimno w zapisanych przepisach (META 4) ---------- */
+  t("migracja 4: stare notki podmienione, własna treść zostaje", () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const [oldSafe, newSafe] = NOTE_FIXES_V4.find(([from]) => from.indexOf("surowego") < 0 && from.indexOf("surowy drób") >= 0) || NOTE_FIXES_V4[1];
+    const duck = BUILTINS.find(b => b.builtin === "tradismak-filety-z-kaczki-surowe-wedzone");
+    const oldNotes = oldSafe + "\nAutor sam pisze, że dla pełnego bezpieczeństwa filety najlepiej po wędzeniu sparzyć.\nMoja własna uwaga.";
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ metaVersion: 3, seenBuiltins: BUILTINS.map(b => b.builtin),
+      recipes: [{ id: "k1", builtin: duck.builtin, name: duck.name, baseKg: 1, ingredients: duck.ingredients, notes: oldNotes }] }));
+    load();
+    const r = state.recipes.find(x => x.id === "k1");
+    const ok = r.notes === newSafe + "\nMoja własna uwaga." && state.metaVersion === META_VERSION && !/sparzyć|Nie podawać|Bezpieczniej/.test(r.notes);
+    if (saved === null) localStorage.removeItem(STORAGE_KEY); else localStorage.setItem(STORAGE_KEY, saved);
+    load();
+    return ok || r.notes;
+  });
+  t("notki wędzenia na zimno: bez rad o dogrzewaniu i pouczeń", () => {
+    const bad = BUILTINS.filter(b => /na zimno|dojrzewaj/.test(b.notes) && /Nie podawać|nie podawać|Bezpieczniej|Najbezpieczniej|pełnego bezpieczeństwa|Kto woli/.test(b.notes)).map(b => b.builtin);
+    return !bad.length || bad;
+  });
+  t("notki wędzenia na zimno: zdanie o pochodzeniu mięsa", () => BUILTINS.filter(b => /To wędzenie na zimno|To wędlina|To ryba wędzona na zimno/.test(b.notes)).every(b => /pochodzenia/.test(b.notes)));
+
   /* ---------- Interfejs kalkulatora solanki ---------- */
   renderBrine();
   setVal("b-mass", "1"); setVal("b-salt", "60"); setVal("b-water", "1");
