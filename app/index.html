@@ -103,6 +103,9 @@
   .info { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
   .info .source { display: block; font-size: .9rem; color: var(--muted); margin: 2px 0 6px; overflow-wrap: anywhere; }
   .info .source a { color: var(--accent-dark); }
+  .src-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+  .src-btns .src-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--accent); color: var(--accent-dark); font-weight: 600; text-decoration: none; background: #fff; }
+  .src-btns .src-btn:active { background: var(--accent); color: #fff; }
   .empty { text-align: center; color: var(--muted); }
 
 
@@ -261,6 +264,15 @@ const TRADISMAK_IMG = "https://blog.tradismak.pl/sites/default/files/styles/trad
 const AUTHOR_NOMART = "NOMART.PL (YouTube)";
 const AUTHOR_GOTUJ = "Gotuj to sam !!! (YouTube)";
 const AUTHOR_WEDKARZ = "Wędkarz z Kornwalii (YouTube)";
+// Strony twórców (kanały) – link „Kanał twórcy” pod przepisem.
+const AUTHOR_PAGES = {
+  [AUTHOR_NOMART]: "https://www.youtube.com/@NomartPl",
+  [AUTHOR_GOTUJ]: "https://www.youtube.com/@Gotujtosam",
+  [AUTHOR_WEDKARZ]: "https://www.youtube.com/@wedkarzzkornwalii..",
+  [AUTHOR_TRADISMAK]: "https://blog.tradismak.pl/domowe-wedliny/wedzonki",
+  "Browin (blog)": "https://browin.pl/blog",
+  "Wędzarnia-elektryczna.pl": "https://wedzarnia-elektryczna.pl/blog/przepisy/"
+};
 
 // Wspólne notki o bezpieczeństwie (żeby nie powtarzać tego samego tekstu w wielu przepisach).
 const SAFE = {
@@ -2798,6 +2810,7 @@ function renderResults() {
   const factor = kg / recipe.baseKg;
   let html = '<p class="info"><strong>' + esc(recipe.name) + "</strong>" +
     (recipe.source ? '<span class="source">Źródło: ' + sourceHtml(recipe.source) + "</span>" : "<br>") +
+    sourceButtons(recipe) +
     "Przepis jest na " + numFmt(recipe.baseKg, 3) +
     " kg mięsa. Ty masz <strong>" + numFmt(kg, 3) + " kg</strong>, więc każdą ilość mnożymy × <strong>" + numFmt(factor, 3) + "</strong>.</p>" +
     '<ul class="results-list" aria-labelledby="results-title">';
@@ -2827,6 +2840,16 @@ function renderResults() {
 }
 
 // Źródło przepisu: tekst z klikalnymi adresami http(s). W aplikacji link otwiera przeglądarkę.
+// Duże przyciski do podejrzenia przepisu u twórcy: film albo strona z przepisem i kanał twórcy.
+function sourceButtons(recipe) {
+  const url = recipe.source && (recipe.source.match(/https?:\/\/[^\s<>"']+/) || [])[0];
+  const channel = recipe.author && AUTHOR_PAGES[recipe.author];
+  if (!url && !channel) return "";
+  const yt = url && /(^|\.)youtube\.com$|^youtu\.be$/.test((url.match(/^https?:\/\/([^/]+)/) || [])[1] || "");
+  const a = (href, text) => '<a class="src-btn" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + text + "</a>";
+  return '<span class="src-btns">' + (url ? a(url, yt ? "▶ Film u twórcy" : "🔗 Przepis u twórcy") : "") +
+    (channel && channel !== url ? a(channel, /youtube\.com/.test(channel) ? "📺 Kanał twórcy" : "🌐 Strona twórcy") : "") + "</span>";
+}
 function sourceHtml(text) {
   return String(text).split(/(https?:\/\/[^\s<>"']+)/).map((part, i) => i % 2
     ? '<a href="' + esc(part) + '" target="_blank" rel="noopener noreferrer">' + esc(part.replace(/^https?:\/\//, "")) + "</a>"

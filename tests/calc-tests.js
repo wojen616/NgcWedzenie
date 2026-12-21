@@ -141,6 +141,17 @@
     load();
     return ok;
   });
+  t("przyciski do twórcy: film YouTube i kanał", () => {
+    const b = BUILTINS.find(x => x.builtin === "schab-wedzony");
+    const h = sourceButtons(b);
+    return /▶ Film u twórcy/.test(h) && h.includes('href="https://www.youtube.com/watch?v=_Xq1IZf8DdU"') && h.includes("@Gotujtosam") && /Kanał twórcy/.test(h);
+  });
+  t("przyciski do twórcy: blog to „Przepis u twórcy”, własny bez przycisków", () => {
+    const tr = BUILTINS.find(x => x.author === AUTHOR_TRADISMAK);
+    const own = { name: "x", source: "od dziadka", author: "Przepis własny" };
+    return /🔗 Przepis u twórcy/.test(sourceButtons(tr)) && sourceButtons(own) === "" && sourceButtons({}) === "";
+  });
+  t("każdy przepis z YouTube ma kanał twórcy", () => { const bad = BUILTINS.filter(b => /YouTube/.test(b.author || "") && !AUTHOR_PAGES[b.author]).map(b => b.builtin); return !bad.length || bad; });
   t("każdy wbudowany przepis ma twórcę i źródło", () => { const bad = BUILTINS.filter(b => !b.author || !b.source || /link nieznany/.test(b.source)).map(b => b.builtin); return !bad.length || bad; });
   t("notki: bez pouczeń w żadnym przepisie", () => {
     const bad = BUILTINS.filter(b => /nie podawać|bezpieczniej|dla pewności|pełnego bezpieczeństwa|kto woli|nie są dla|nie jest dla/i.test(b.notes)).map(b => b.builtin);
