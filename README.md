@@ -31,7 +31,8 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 - Przepisy zapisują się na telefonie i zostają po zamknięciu aplikacji.
 - Własne przepisy można wyeksportować do pliku i zaimportować z pliku (np. na nowy telefon).
 - Każdy przepis może mieć opis ze sposobem przygotowania, a składnik – krótką uwagę (np. "w oryginale: kilka").
-- Wbudowane przepisy: polędwica wieprzowa, wędzony filet z kurczaka, boczek wędzony klasyczny, karkówka dojrzewająca podwędzana, schab wędzony. Każdy ma notkę o bezpieczeństwie. Nowe wbudowane przepisy dochodzą same po aktualizacji; usunięte można przywrócić w Opcjach.
+- Każdy przepis może mieć źródło (np. adres strony). Widać je nad wynikami, a link otwiera się w przeglądarce.
+- Wbudowane przepisy: polędwica wieprzowa, wędzony filet z kurczaka, boczek wędzony klasyczny, karkówka dojrzewająca podwędzana, schab wędzony, łosoś złota rybka na zimno, lin wędzony, sułtańska polędwiczka, sułtańska szynka surowa, polędwica łososiowa, szyneczka na zimno (ostatnie sześć z blog.tradismak.pl). Każdy ma źródło i notkę o bezpieczeństwie. Nowe wbudowane przepisy dochodzą same po aktualizacji; usunięte można przywrócić w Opcjach.
 - Działa z czytnikiem ekranu (TalkBack): pola mają etykiety, błędy są powiązane z polami, fokus jest dobrze widoczny. Przy otwartej klawiaturze dolny pasek przycisków nie zasłania pól.
 
 ## Krótka instrukcja

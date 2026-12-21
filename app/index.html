@@ -99,6 +99,8 @@
   textarea { min-height: 150px; resize: vertical; line-height: 1.45; font-size: 1.05rem !important; }
   .notes { white-space: pre-wrap; overflow-wrap: anywhere; }
   .info { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
+  .info .source { display: block; font-size: .9rem; color: var(--muted); margin: 2px 0 6px; overflow-wrap: anywhere; }
+  .info .source a { color: var(--accent-dark); }
   .empty { text-align: center; color: var(--muted); }
 
 
@@ -228,6 +230,7 @@ const BUILTINS = [
   {
     builtin: "poledwica-wieprzowa",
     name: "Polędwica wieprzowa",
+    source: "przepis własny (ze zdjęcia notatki)",
     baseKg: 1,
     ingredients: [
       { name: "Woda", amount: 1, unit: "l" },
@@ -248,6 +251,7 @@ const BUILTINS = [
   {
     builtin: "filet-z-kurczaka",
     name: "Wędzony filet z kurczaka",
+    source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 3,
     ingredients: [
       { name: "Sól + peklosól (mieszanina)", amount: 60, unit: "g", note: "w oryginale bez podziału na sól i peklosól" },
@@ -271,6 +275,7 @@ const BUILTINS = [
   {
     builtin: "boczek-klasyczny",
     name: "Boczek wędzony klasyczny",
+    source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 5,
     ingredients: [
       { name: "Woda", amount: 5, unit: "l" },
@@ -299,6 +304,7 @@ const BUILTINS = [
   {
     builtin: "karkowka-dojrzewajaca",
     name: "Karkówka dojrzewająca podwędzana",
+    source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 1.5,
     ingredients: [
       { name: "Sól", amount: 200, unit: "g" },
@@ -324,6 +330,7 @@ const BUILTINS = [
   {
     builtin: "schab-wedzony",
     name: "Schab wędzony",
+    source: "transkrypcja filmu z YouTube (link nieznany)",
     baseKg: 4,
     ingredients: [
       { name: "Woda", amount: 1.7, unit: "l" },
@@ -344,6 +351,169 @@ const BUILTINS = [
       "5. Nabić na haki i osuszać 8–12 godzin w przewiewnym miejscu – mięso musi być suche.",
       "6. Wędzić na drewnie bukowym w temperaturze do 60°C, ok. 5 godzin.",
       "7. Wystudzić i kroić dopiero następnego dnia, gdy jest zimny i zwięzły."
+    ].join("\n")
+  },
+  {
+    builtin: "losos-zlota-rybka",
+    name: "Łosoś złota rybka na zimno",
+    source: "blog.tradismak.pl – „Łosoś złota rybka na zimno”, https://blog.tradismak.pl/losos-zlota-rybka-na-zimno",
+    baseKg: 1,
+    ingredients: [
+      { name: "Sól kamienna niejodowana", amount: 100, unit: "g", note: "w oryginale: 100 g (ok. 7 łyżek)" },
+      { name: "Cukier", amount: 100, unit: "g", note: "w oryginale: 100 g (ok. 8 łyżek)" },
+      { name: "Przyprawa Dobry Smak Złota Rybka – do mieszanki", amount: 20, unit: "g", note: "w oryginale: 20 g (ok. 6 łyżeczek)" },
+      { name: "Przyprawa Dobry Smak Złota Rybka – do posypania", amount: 10, unit: "g", note: "w oryginale: 10 g (ok. 6 łyżeczek)" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: to ryba wędzona na zimno – zostaje surowa. Pasożyty (np. nicienie Anisakis) zabija tylko mrożenie: użyj łososia wcześniej mrożonego albo zamroź go przed soleniem (zamrażarka domowa, −18°C i zimniej, co najmniej 7 dni). Solić w lodówce, w wędzarni nie więcej niż ok. 25°C. Gotowy wyrób trzymać w lodówce i zjeść w ciągu kilku dni. Nie podawać kobietom w ciąży, małym dzieciom, osobom starszym i z obniżoną odpornością (ryzyko listerii).",
+      "",
+      "Masa: 1 kg filetu z łososia.",
+      "",
+      "1. Filet umyć i dokładnie osuszyć ręcznikiem papierowym.",
+      "2. Wymieszać sól, cukier i 20 g przyprawy, natrzeć nią łososia i zawinąć w folię spożywczą.",
+      "3. Trzymać 24 godziny w lodówce.",
+      "4. Opłukać zimną wodą i lekko posypać pozostałą przyprawą (10 g).",
+      "5. Ułożyć na siatce skórą do dołu. Osuszać w wędzarni ok. 2 godzin z wentylatorem i całkiem otwartym kominkiem – w komorze nie więcej niż 25°C.",
+      "6. Wędzić na zimno 8 godzin w ok. 20°C przy otwartym kominku (autor: zrębki ze śliwy). Często wystarczy sam dymogenerator, bez grzałki.",
+      "7. Odłożyć na 24 godziny do wystygnięcia.",
+      "8. Następnego dnia wędzić jeszcze 8 godzin w ok. 20°C, już bez osuszania (autor: zrębki z czereśni – ciemniejszy kolor).",
+      "9. Wystudzić przez 12 godzin."
+    ].join("\n")
+  },
+  {
+    builtin: "lin-wedzony",
+    name: "Lin wędzony",
+    source: "blog.tradismak.pl – „Lin wędzony”, https://blog.tradismak.pl/lin-wedzony",
+    baseKg: 1,
+    ingredients: [
+      { name: "Woda (przegotowana, zimna)", amount: 1, unit: "l" },
+      { name: "Sól kamienna niejodowana", amount: 100, unit: "g", note: "w oryginale: 100 g (ok. 5 łyżeczek) – 100 g to raczej ok. 5 łyżek" },
+      { name: "Przyprawa PdP-VEGA Kolonialna", amount: 15, unit: "g", note: "w oryginale: 15 g (ok. 3 łyżeczki)" },
+      { name: "Ziele angielskie", amount: 5, unit: "szt", note: "w oryginale: „kilka ziaren”" },
+      { name: "Liść laurowy", amount: 3, unit: "szt" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: rybę wypatroszyć i przygotować szybko po zakupie, solankę wlewać zimną, a rybę w solance trzymać w lodówce. Na końcu wnętrze najgrubszego miejsca powinno osiągnąć co najmniej 63°C (sprawdzić sondą) – jeśli nie, przedłużyć pieczenie w 100°C. Po wystudzeniu przechowywać w lodówce i zjeść w ciągu kilku dni.",
+      "",
+      "Masa: jedna średnia tuszka lina, ok. 1 kg.",
+      "",
+      "1. Wyciąć skrzela i oczy (ryba wolniej się psuje), zeskrobać łuski, umyć i osuszyć.",
+      "2. Przyprawę, ziele angielskie i liście laurowe zagotować w 1 l wody. Wystudzić i rozpuścić w niej sól.",
+      "3. Rybę całkowicie zanurzyć w solance i trzymać 12 godzin w lodówce.",
+      "4. Opłukać pod bieżącą wodą, usunąć wytrącony śluz i osuszyć.",
+      "5. Powiesić na haku do ryb, brzuch rozewrzeć patyczkami i zostawić ok. 5 godzin w przewiewnym miejscu.",
+      "6. Osuszać w wędzarni ok. 1,5 godziny w 90°C z wentylatorem i całkiem otwartym kominkiem, aż skórka będzie sucha.",
+      "7. Wędzić ok. 3 godzin w 60°C przy otwartym kominku (autor: zrębki z jabłoni), do słomkowego koloru.",
+      "8. Podnieść temperaturę do 100°C i wędzić jeszcze 30 minut.",
+      "9. Delikatnie odwiesić w chłodne miejsce do wystygnięcia."
+    ].join("\n")
+  },
+  {
+    builtin: "sultanska-poledwiczka",
+    name: "Sułtańska polędwiczka",
+    source: "blog.tradismak.pl – „Sułtańska polędwiczka”, https://blog.tradismak.pl/sultanska-poledwiczka",
+    baseKg: 1,
+    ingredients: [
+      { name: "Woda (przegotowana, zimna)", amount: 0.6, unit: "l", note: "w oryginale: 2,5 szklanki (0,6 l)" },
+      { name: "Peklosmaczek W", amount: 52, unit: "g", note: "w oryginale: 5 czubatych łyżeczek (52 g)" },
+      { name: "Przyprawa Dobry Smak Sułtańska – do obtoczenia", amount: 20, unit: "g", note: "w oryginale: 3 czubate łyżeczki (20 g)" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: to wyrób surowy – mięso nie jest parzone ani pieczone. Wieprzowina musi być przebadana na włośnie (mięso ze sklepu jest badane). Peklosmaczek W to mieszanka z solą peklującą (azotyn), która chroni przed jadem kiełbasianym – nie zastępuj go zwykłą solą. Peklować w lodówce (2–6°C), wędzić na zimno, dojrzewać w chłodzie i przewiewie. Wyrobów surowych nie podawać dzieciom, kobietom w ciąży i osobom starszym.",
+      "",
+      "Masa: 1 kg polędwiczek wieprzowych.",
+      "",
+      "1. Polędwiczki umyć i wykroić luźne kawałki mięsa.",
+      "2. Peklosmaczek rozpuścić w przegotowanej, wystudzonej wodzie.",
+      "3. Włożyć mięso do solanki i peklować 5 dni w lodówce.",
+      "4. Wyjąć, obtoczyć w przyprawie Sułtańskiej i powiesić na noc w chłodnym, przewiewnym miejscu, żeby ociekło.",
+      "5. Osuszać w wędzarni 2 godziny w 40°C z wentylatorem i całkiem otwartym kominkiem.",
+      "6. Wędzić 7 godzin bez włączania grzałki, przy otwartym kominku (ok. 25–35°C).",
+      "7. Odwiesić na ok. 24 godziny w chłodne, przewiewne miejsce.",
+      "8. Powtórzyć jeszcze dwa razy (2. i 3. dzień): 1 godzina osuszania i 7 godzin dymu w ok. 30°C.",
+      "9. Dojrzewać 5 dni w chłodnym, przewiewnym miejscu. Potem można pakować, mrozić i jeść."
+    ].join("\n")
+  },
+  {
+    builtin: "sultanska-szynka-surowa",
+    name: "Sułtańska szynka surowa",
+    source: "blog.tradismak.pl – „Sułtańska szynka surowa”, https://blog.tradismak.pl/sultanska-szynka-surowa",
+    baseKg: 1,
+    ingredients: [
+      { name: "Woda (przegotowana, zimna)", amount: 0.6, unit: "l", note: "w oryginale: 2,5 szklanki (0,6 l)" },
+      { name: "Peklosmaczek W", amount: 52, unit: "g", note: "w oryginale: 5 czubatych łyżeczek (52 g)" },
+      { name: "Przyprawa Dobry Smak Sułtańska – do obtoczenia", amount: 10, unit: "g", note: "w oryginale: 3 czubate łyżeczki (10 g) – w przepisie na polędwiczkę 3 łyżeczki to 20 g" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: to wyrób surowy – mięso nie jest parzone ani pieczone. Wieprzowina musi być przebadana na włośnie (mięso ze sklepu jest badane). Peklosmaczek W to mieszanka z solą peklującą (azotyn), która chroni przed jadem kiełbasianym – nie zastępuj go zwykłą solą ani nie skracaj peklowania. Peklować w lodówce (2–6°C), wędzić na zimno, dojrzewać w chłodzie. Wyrobów surowych nie podawać dzieciom, kobietom w ciąży i osobom starszym.",
+      "",
+      "Masa: 1 kg szynki wieprzowej (autor: dwa kawałki po ok. 0,5 kg).",
+      "",
+      "1. Szynkę umyć i wykroić luźne kawałki mięsa.",
+      "2. Peklosmaczek rozpuścić w przegotowanej, wystudzonej wodzie.",
+      "3. Włożyć mięso do solanki i peklować 6 dni w lodówce.",
+      "4. Wyjąć, obtoczyć w przyprawie Sułtańskiej i powiesić na noc w chłodnym, przewiewnym miejscu, żeby ociekło.",
+      "5. Osuszać w wędzarni 2 godziny w 40°C z wentylatorem i całkiem otwartym kominkiem.",
+      "6. Wędzić 7 godzin bez włączania grzałki, przy otwartym kominku (ok. 25–30°C).",
+      "7. Odwiesić na ok. 24 godziny w chłodne, przewiewne miejsce.",
+      "8. Przez kolejne dwa dni: 1 godzina osuszania i 5 godzin dymu w ok. 30°C, potem znowu do chłodnego miejsca.",
+      "9. Zapakować próżniowo na 2 tygodnie (w lodówce) – szynka zrobi się bardziej krucha."
+    ].join("\n")
+  },
+  {
+    builtin: "poledwica-lososiowa",
+    name: "Polędwica łososiowa",
+    source: "blog.tradismak.pl – „Polędwica łososiowa”, https://blog.tradismak.pl/poledwica-lososiowa-0",
+    baseKg: 1,
+    ingredients: [
+      { name: "Woda (przegotowana, zimna)", amount: 0.6, unit: "l", note: "w oryginale: 2,5 szklanki (0,6 l)" },
+      { name: "Peklosmaczek W", amount: 52, unit: "g", note: "w oryginale: 5 czubatych łyżeczek (52 g)" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: to wyrób surowy – schab nie jest parzony ani pieczony. Wieprzowina musi być przebadana na włośnie (mięso ze sklepu jest badane). Peklosmaczek W to mieszanka z solą peklującą (azotyn), która chroni przed jadem kiełbasianym – nie zastępuj go zwykłą solą. Peklować w lodówce (2–6°C), wędzić na zimno, dojrzewać w chłodzie. Wyrobów surowych nie podawać dzieciom, kobietom w ciąży i osobom starszym.",
+      "",
+      "Masa: 1 kg schabu (autor: dwa kawałki po ok. 0,5 kg). Nazwa „polędwica łososiowa” to surowy, wędzony na zimno schab.",
+      "",
+      "1. Schab umyć i wykroić luźne kawałki mięsa.",
+      "2. Peklosmaczek rozpuścić w przegotowanej, wystudzonej wodzie.",
+      "3. Włożyć mięso do solanki i peklować 6 dni w lodówce.",
+      "4. Wyjąć i powiesić na noc w chłodnym, przewiewnym miejscu, żeby ociekło.",
+      "5. Osuszać w wędzarni 2 godziny w 40°C z wentylatorem i całkiem otwartym kominkiem.",
+      "6. Wędzić 7 godzin bez włączania grzałki, przy otwartym kominku (ok. 25–30°C).",
+      "7. Odwiesić na ok. 24 godziny w chłodne, przewiewne miejsce.",
+      "8. Przez kolejne dwa dni: 1 godzina osuszania i 5 godzin dymu w ok. 25°C, potem znowu do chłodnego miejsca.",
+      "9. Zapakować próżniowo na 2 tygodnie (w lodówce) – mięso zrobi się bardziej kruche."
+    ].join("\n")
+  },
+  {
+    builtin: "szyneczka-na-zimno",
+    name: "Szyneczka na zimno",
+    source: "blog.tradismak.pl – „Szyneczka na zimno”, https://blog.tradismak.pl/szyneczka-na-zimno",
+    baseKg: 1,
+    ingredients: [
+      { name: "Woda (przegotowana, zimna)", amount: 0.5, unit: "l", note: "w oryginale: 2 szklanki (500 ml)" },
+      { name: "Peklosmaczek W", amount: 50, unit: "g", note: "w oryginale: 6 czubatych łyżeczek (50 g)" },
+      { name: "Przyprawa Dobry Smak Sułtańska", amount: 24, unit: "g", note: "w oryginale: 24 g (4 czubate łyżeczki)" },
+      { name: "Ziele angielskie", amount: 10, unit: "szt", note: "w oryginale: ok. 1 g (10 ziaren)" },
+      { name: "Liść laurowy", amount: 3, unit: "szt", note: "w oryginale: 2–3 szt." },
+      { name: "Czosnek (ząbki)", amount: 4, unit: "szt", note: "w oryginale: ok. 4 ząbki" }
+    ],
+    notes: [
+      "⚠ Bezpieczeństwo: to wyrób surowy – szynka nie jest parzona ani pieczona. Wieprzowina musi być przebadana na włośnie (mięso ze sklepu jest badane). Peklosmaczek W to mieszanka z solą peklującą (azotyn), która chroni przed jadem kiełbasianym – nie zastępuj go zwykłą solą. Nastrzykiwać czystym, wyparzonym sprzętem – nastrzyk wprowadza bakterie do środka mięsa. Peklować w lodówce (2–6°C), osuszać i dojrzewać w chłodzie. Wyrobów surowych nie podawać dzieciom, kobietom w ciąży i osobom starszym.",
+      "",
+      "Masa: 1 kg szynki.",
+      "",
+      "1. Przyprawę Sułtańską, ziele angielskie i liście laurowe zagotować w wodzie i odstawić do przestygnięcia.",
+      "2. Dodać przeciśnięty czosnek i odstawić na ok. 2 godziny, do wystygnięcia.",
+      "3. Rozpuścić w wywarze Peklosmaczek i przecedzić przez gęste sitko.",
+      "4. Nastrzyknąć szynkę solanką w kilku miejscach (nastrzykiwarka albo strzykawka z igłą).",
+      "5. Zalać resztą solanki – mięso nie może wystawać – i peklować 6 dni w chłodzie (najlepiej w lodówce).",
+      "6. Wyjąć, lekko osuszyć ręcznikiem i powiesić na noc do obeschnięcia (autor: w temperaturze pokojowej; bezpieczniej w chłodnym miejscu).",
+      "7. Osuszać w wędzarni ok. 2 godzin w 40°C (w komorze ok. 35°C) z wentylatorem i otwartym kominkiem, aż będzie sucha w dotyku.",
+      "8. Wędzić ok. 6 godzin w ok. 30°C przy otwartym kominku. W środku szynki nie więcej niż 40°C.",
+      "9. Odwiesić na ok. 24 godziny w chłodne, przewiewne miejsce.",
+      "10. Przez kolejne 8 dni codziennie: 40–50 minut suszenia w 40°C bez dymu i ok. 4 godziny dymu w ok. 30°C (autor: zrębki z czereśni).",
+      "11. Na koniec ok. 4 dni w suchym, chłodnym, przewiewnym miejscu."
     ].join("\n")
   }
 ];
@@ -485,7 +655,7 @@ function ingredientsCount(n) {
 }
 
 /* ================== Sprawdzanie przepisów ================== */
-const LIMITS = { name: 200, note: 200, notes: 4000, ingredients: 60, big: 1e9 };
+const LIMITS = { name: 200, note: 200, notes: 4000, source: 500, ingredients: 60, big: 1e9 };
 const isNum = x => typeof x === "number" && Number.isFinite(x);
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -522,6 +692,10 @@ function cleanRecipe(r) {
   if (r.notes !== undefined && r.notes !== null && r.notes !== "") {
     if (typeof r.notes !== "string" || r.notes.length > LIMITS.notes) return "niepoprawny albo za długi opis";
     if (r.notes.trim()) out.notes = r.notes.trim();
+  }
+  if (r.source !== undefined && r.source !== null && r.source !== "") {
+    if (typeof r.source !== "string" || r.source.length > LIMITS.source) return "niepoprawne albo za długie źródło";
+    if (r.source.trim()) out.source = r.source.trim();
   }
   if (r.favorite === true) out.favorite = true;
   return out;
@@ -630,13 +804,25 @@ function load() {
     // Wersje do 1.3 miały tylko polędwicę, dodaną przy pierwszym uruchomieniu.
     state.seenBuiltins = Array.isArray(data.seenBuiltins) ? data.seenBuiltins.filter(x => typeof x === "string") : ["poledwica-wieprzowa"];
     ensureIds(state.recipes);
+    state.sourcesAdded = data.sourcesAdded === true;
+  }
+  // Wersja 1.7: wbudowane przepisy zapisane wcześniej dostają źródło (jednorazowo,
+  // tylko gdy go nie mają – ręcznie usunięte źródło potem już nie wraca).
+  let migrated = false;
+  if (!state.sourcesAdded) {
+    for (const r of state.recipes) {
+      const b = BUILTINS.find(x => x.builtin === r.builtin || (x.builtin === "poledwica-wieprzowa" && !r.builtin && r.name === x.name));
+      if (b && b.source && !r.source) r.source = b.source;
+    }
+    state.sourcesAdded = true;
+    migrated = true;
   }
   // Dokładamy wbudowane przepisy, których ten telefon jeszcze nie dostał.
   const added = addMissingBuiltins();
   if (!state.recipes.some(r => r.id === state.selectedId)) {
     state.selectedId = state.recipes.length ? state.recipes[0].id : null;
   }
-  if (added) save();
+  if (added || migrated) save();
 }
 
 function save() {
@@ -941,7 +1127,9 @@ function renderResults() {
 
   const kg = p.value;
   const factor = kg / recipe.baseKg;
-  let html = '<p class="info"><strong>' + esc(recipe.name) + "</strong><br>Przepis jest na " + numFmt(recipe.baseKg, 3) +
+  let html = '<p class="info"><strong>' + esc(recipe.name) + "</strong>" +
+    (recipe.source ? '<span class="source">Źródło: ' + sourceHtml(recipe.source) + "</span>" : "<br>") +
+    "Przepis jest na " + numFmt(recipe.baseKg, 3) +
     " kg mięsa. Ty masz <strong>" + numFmt(kg, 3) + " kg</strong>, więc każdą ilość mnożymy × <strong>" + numFmt(factor, 3) + "</strong>.</p>" +
     '<ul class="results-list" aria-labelledby="results-title">';
   let rounded = 0, warned = 0;
@@ -969,6 +1157,13 @@ function renderResults() {
   announce("Przeliczono " + recipe.name + " dla " + numFmt(kg, 3) + " kg: " + ingredientsCount(recipe.ingredients.length) + ".", 900);
 }
 
+// Źródło przepisu: tekst z klikalnymi adresami http(s). W aplikacji link otwiera przeglądarkę.
+function sourceHtml(text) {
+  return String(text).split(/(https?:\/\/[^\s<>"']+)/).map((part, i) => i % 2
+    ? '<a href="' + esc(part) + '" target="_blank" rel="noopener noreferrer">' + esc(part.replace(/^https?:\/\//, "")) + "</a>"
+    : esc(part)).join("");
+}
+
 // Tekst do schowka: nazwa przepisu, masa mięsa i przeliczone składniki.
 function copyListText() {
   const recipe = state.recipes.find(r => r.id === state.selectedId);
@@ -977,9 +1172,10 @@ function copyListText() {
   const factor = p.value / recipe.baseKg;
   const lines = [
     recipe.name + " – " + numFmt(p.value, 3) + " kg mięsa",
-    "Przeliczono z przepisu na " + numFmt(recipe.baseKg, 3) + " kg (× " + numFmt(factor, 3) + ").",
-    ""
+    "Przeliczono z przepisu na " + numFmt(recipe.baseKg, 3) + " kg (× " + numFmt(factor, 3) + ")."
   ];
+  if (recipe.source) lines.push("Źródło: " + recipe.source);
+  lines.push("");
   for (const ing of recipe.ingredients) {
     const r = resultText(ing.amount * factor, ing.unit, gramsPerTsp(ing));
     const extra = [r.sub, r.round && r.round.text].filter(Boolean).join("; ");
@@ -1263,12 +1459,13 @@ function presetFor(name) {
 
 function newDraft(recipe) {
   if (!recipe) {
-    return { id: null, name: "", baseKg: "1", notes: "", errors: {},
+    return { id: null, name: "", baseKg: "1", notes: "", source: "", errors: {},
       ingredients: [newDraftIngredient()] };
   }
   return {
     id: recipe.id, name: recipe.name, baseKg: numFmt(recipe.baseKg, 3).replace(/\s/g, ""), errors: {},
     notes: recipe.notes || "",
+    source: recipe.source || "",
     ingredients: recipe.ingredients.map(i => ({
       key: uid(), preset: presetFor(i.name), name: i.name,
       amount: numFmt(i.amount, 4).replace(/\s/g, ""), unit: i.unit,
@@ -1299,7 +1496,10 @@ function renderEditor() {
     '<label for="f-base">Bazowa masa mięsa (kg)</label>' +
     '<div class="input-row"><input type="text" id="f-base" data-f="baseKg" inputmode="decimal" autocomplete="off" value="' + esc(d.baseKg) + '" aria-invalid="' + !!e.baseKg + '" aria-describedby="f-base-msg f-base-hint"><span class="unit" aria-hidden="true">kg</span></div>' +
     '<p class="msg" id="f-base-msg">' + esc(e.baseKg || "") + "</p>" +
-    '<p class="hint" id="f-base-hint">Na tyle mięsa są podane ilości składników poniżej. Zwykle 1 kg.</p></div>';
+    '<p class="hint" id="f-base-hint">Na tyle mięsa są podane ilości składników poniżej. Zwykle 1 kg.</p>' +
+    '<label for="f-source">Źródło (opcjonalnie)</label>' +
+    '<input type="text" id="f-source" data-f="source" autocomplete="off" maxlength="' + LIMITS.source + '" placeholder="np. adres strony albo „od dziadka”" value="' + esc(d.source) + '" aria-describedby="f-source-hint">' +
+    '<p class="hint" id="f-source-hint">Pokaże się nad wynikami. Adres strony (https://…) da się kliknąć.</p></div>';
 
   html += '<h2 id="ings-title">Składniki</h2>';
   if (e.list) html += '<p class="msg" style="margin-bottom:10px">' + esc(e.list) + "</p>";
@@ -1486,6 +1686,8 @@ function saveDraft() {
   if (existing && existing.favorite) recipe.favorite = true;
   const notes = d.notes.trim();
   if (notes) recipe.notes = notes;
+  const source = d.source.trim();
+  if (source) recipe.source = source;
   const idx = state.recipes.findIndex(r => r.id === recipe.id);
   if (idx >= 0) state.recipes[idx] = recipe;
   else { state.recipes.push(recipe); state.selectedId = recipe.id; }

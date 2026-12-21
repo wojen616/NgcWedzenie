@@ -64,8 +64,19 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Strona aplikacji nie może przejść pod żaden adres z internetu.
-                return !"file".equals(request.getUrl().getScheme());
+                // Strona aplikacji nie przechodzi pod adresy z internetu. Link do źródła
+                // przepisu (http/https) otwiera się w zwykłej przeglądarce telefonu.
+                Uri url = request.getUrl();
+                String scheme = url.getScheme();
+                if ("file".equals(scheme)) return false;
+                if (("https".equals(scheme) || "http".equals(scheme)) && request.hasGesture()) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, url));
+                    } catch (ActivityNotFoundException e) {
+                        callJs("onFileError", "Brak przeglądarki do otwarcia linku.");
+                    }
+                }
+                return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient()); // okna potwierdzenia (usuwanie przepisu)
