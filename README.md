@@ -14,7 +14,9 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 
 1. Otwórz link na telefonie i pobierz plik.
 2. Otwórz pobrany plik. Za pierwszym razem Android poprosi o zgodę na instalowanie aplikacji z tego źródła (np. z Chrome). Zezwól.
-3. Aktualizacja: pobierz nowy plik z tego samego linku i zainstaluj na starej wersji. Zapisane przepisy zostają.
+3. Aktualizacje: od wersji 1.5 aplikacja sama sprawdza GitHuba. Gdy jest nowa wersja, na ekranie głównym pojawia się pasek z przyciskiem „Pobierz i zainstaluj” (można też sprawdzić ręcznie w Opcjach → Aktualizacje). Za pierwszym razem Android poprosi o zgodę na instalowanie aplikacji przez NgcWedzenie. Instalację zawsze trzeba potwierdzić w oknie systemu. Zapisane przepisy zostają.
+
+   Wersję 1.5 trzeba jeszcze zainstalować ręcznie z linku powyżej – aktualizator działa od kolejnych wersji.
 
 ## Co umie aplikacja
 

@@ -122,6 +122,15 @@
   .actions-bar button { margin: 0; }
   @media (min-width: 680px) { .actions-bar { padding-left: calc(50% - 304px); padding-right: calc(50% - 304px); } }
 
+  .update-card { border: 2px solid var(--accent); background: #fff8f2; }
+  .update-card .u-title { font-weight: 800; font-size: 1.1rem; color: var(--accent-dark); }
+  .update-card details { margin-top: 8px; }
+  .update-card summary { cursor: pointer; color: var(--muted); }
+  .update-card .u-notes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95rem; margin-top: 6px; }
+  .update-card progress { width: 100%; height: 16px; margin-top: 10px; accent-color: var(--accent); }
+  .u-status { margin: 8px 0 0; }
+  .u-perm { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+
   .toast {
     position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
     background: #2b2622; color: #fff; padding: 12px 18px; border-radius: 10px;
@@ -527,7 +536,8 @@ function renderMain() {
   }
 
   // Lista rozwijana – strona nie rośnie przy wielu przepisach.
-  let html = '<div class="card"><label for="recipe-select">Przepis</label><select id="recipe-select">';
+  let html = '<div id="update-box" data-where="main"></div>' +
+    '<div class="card"><label for="recipe-select">Przepis</label><select id="recipe-select">';
   for (const r of state.recipes) {
     html += '<option value="' + esc(r.id) + '"' + (r.id === state.selectedId ? " selected" : "") + ">" + esc(r.name) + "</option>";
   }
@@ -558,6 +568,7 @@ function renderMain() {
     renderResults();
   });
   renderResults();
+  refreshUpdateUi();
 }
 
 function massError(p) {
@@ -627,8 +638,9 @@ function renderOptions() {
     html += '<button type="button" class="block" id="restore">Przywróć wbudowane przepisy (' + missing.length + ")</button>" +
       '<p class="hint">' + missing.map(b => esc(b.name)).join(", ") + "</p>";
   }
-  html += '<p class="hint" id="app-version" style="text-align:center;margin-top:28px">' + esc(versionText()) + "</p>";
+  html += '<h2>Aktualizacje</h2><div id="update-box" data-where="options"></div>';
   app.innerHTML = html;
+  refreshUpdateUi();
 
   document.getElementById("add-recipe").onclick = () => go("#nowy");
   const restore = document.getElementById("restore");
@@ -863,9 +875,133 @@ function saveDraft() {
   goBack("#opcje");
 }
 
+/* ================== Aktualizacje (tylko w aplikacji na telefonie) ================== */
+// Most window.NgcApp dostarcza MainActivity.java. W przeglądarce go nie ma – wtedy tylko numer wersji.
+const UPDATE_KEY = "ngc-aktualizacja-v1";
+const CHECK_EVERY_MS = 60 * 60 * 1000; // przy starcie, najwyżej raz na godzinę
+const upd = { info: null, checking: false, busy: false, progress: null, status: "", error: "", needsPermission: false };
+
+const hasBridge = () => typeof window.NgcApp !== "undefined";
+
+function readUpdateStore() {
+  try { return JSON.parse(localStorage.getItem(UPDATE_KEY)) || {}; } catch (e) { return {}; }
+}
+function writeUpdateStore(s) {
+  try { localStorage.setItem(UPDATE_KEY, JSON.stringify(s)); } catch (e) { /* bez zapisu też działa */ }
+}
+
+function compareVersions(a, b) {
+  const pa = String(a).split(".").map(x => parseInt(x, 10) || 0);
+  const pb = String(b).split(".").map(x => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+function installedVersion() {
+  if (hasBridge()) { try { return window.NgcApp.appVersion() || APP_VERSION; } catch (e) { /* niżej */ } }
+  return APP_VERSION;
+}
+
+const updateAvailable = () => !!(upd.info && compareVersions(upd.info.latest, installedVersion()) > 0);
+
+function checkForUpdate(manual) {
+  if (!hasBridge() || upd.checking) return;
+  upd.checking = true;
+  if (manual) { upd.status = "Sprawdzanie…"; upd.error = ""; }
+  refreshUpdateUi();
+  window.NgcApp.checkForUpdate();
+}
+
+function startInstall() {
+  if (!hasBridge() || upd.busy) return;
+  upd.busy = true; upd.error = ""; upd.needsPermission = false; upd.progress = null; upd.status = "Łączenie z GitHubem…";
+  refreshUpdateUi();
+  window.NgcApp.installUpdate();
+}
+
+// Odpowiedzi z MainActivity.java
+window.onUpdateInfo = json => {
+  const info = JSON.parse(json);
+  const store = readUpdateStore();
+  store.lastCheck = Date.now();
+  store.info = info.available ? { latest: info.latest, notes: info.notes } : null;
+  writeUpdateStore(store);
+  upd.info = store.info;
+  upd.checking = false;
+  upd.status = info.available ? "" : "Masz najnowszą wersję (" + info.current + ").";
+  refreshUpdateUi();
+};
+window.onUpdateCheckFailed = msg => { upd.checking = false; upd.status = msg; refreshUpdateUi(); };
+window.onUpdateProgress = pct => { upd.progress = Number(pct); upd.status = "Pobieranie… " + pct + "%"; refreshUpdateUi(); };
+window.onUpdateStatus = text => { upd.status = text; upd.progress = null; refreshUpdateUi(); };
+window.onUpdateError = text => {
+  upd.busy = false; upd.progress = null; upd.status = ""; upd.error = text; refreshUpdateUi();
+};
+window.onUpdateNeedsPermission = () => {
+  upd.busy = false; upd.status = ""; upd.needsPermission = true; refreshUpdateUi();
+};
+
+function updateCardHtml() {
+  const i = upd.info;
+  let h = '<div class="card update-card">' +
+    '<div class="u-title">Dostępna nowa wersja ' + esc(i.latest) + "</div>" +
+    '<p class="hint" style="margin-top:2px">Masz wersję ' + esc(installedVersion()) + ". Twoje przepisy zostaną.</p>";
+  if (i.notes) h += '<details><summary>Co nowego</summary><div class="u-notes">' + esc(i.notes) + "</div></details>";
+  if (upd.progress !== null) h += '<progress max="100" value="' + upd.progress + '"></progress>';
+  if (upd.status) h += '<p class="u-status">' + esc(upd.status) + "</p>";
+  if (upd.error) h += '<p class="msg">' + esc(upd.error) + "</p>";
+  if (upd.needsPermission) {
+    h += '<div class="u-perm">Android musi pozwolić aplikacji NgcWedzenie instalować aktualizacje. ' +
+      "Otwórz ustawienia, włącz „Zezwalaj z tego źródła”, wróć tutaj i naciśnij przycisk instalacji jeszcze raz." +
+      '<button type="button" class="block" data-upd="settings">Otwórz ustawienia</button></div>';
+  }
+  h += '<button type="button" class="primary block" data-upd="install"' + (upd.busy ? " disabled" : "") + ">" +
+    (upd.busy ? "Trwa aktualizacja…" : "Pobierz i zainstaluj") + "</button></div>";
+  return h;
+}
+
+// Rysuje pasek/sekcję aktualizacji w miejscu #update-box (ekran główny albo Opcje).
+function refreshUpdateUi() {
+  const box = document.getElementById("update-box");
+  if (!box) return;
+  const where = box.dataset.where;
+  let h = "";
+  if (updateAvailable()) h = updateCardHtml();
+  if (where === "options") {
+    if (!h) {
+      h = '<div class="card"><p style="margin:0">Zainstalowana: <strong>' + esc(versionText()) + "</strong></p>";
+      if (hasBridge()) {
+        if (upd.status && !upd.checking) h += '<p class="u-status hint">' + esc(upd.status) + "</p>";
+        h += '<button type="button" class="block" data-upd="check"' + (upd.checking ? " disabled" : "") + ">" +
+          (upd.checking ? "Sprawdzanie…" : "Sprawdź aktualizacje") + "</button>";
+      } else {
+        h += '<p class="hint">Aktualizacje działają w aplikacji na telefonie.</p>';
+      }
+      h += "</div>";
+    }
+  }
+  box.innerHTML = h;
+  box.querySelectorAll("[data-upd]").forEach(b => {
+    b.onclick = () => {
+      const a = b.dataset.upd;
+      if (a === "check") checkForUpdate(true);
+      else if (a === "install") startInstall();
+      else if (a === "settings") window.NgcApp.openInstallSettings();
+    };
+  });
+}
+
 /* ================== Start ================== */
 load();
+upd.info = readUpdateStore().info || null;
 route();
+if (hasBridge()) {
+  const last = readUpdateStore().lastCheck || 0;
+  if (Date.now() - last > CHECK_EVERY_MS) checkForUpdate(false);
+}
 </script>
 </body>
 </html>
