@@ -103,11 +103,28 @@
     load();
     return ok || r.notes;
   });
-  t("notki wędzenia na zimno: bez rad o dogrzewaniu i pouczeń", () => {
-    const bad = BUILTINS.filter(b => /na zimno|dojrzewaj/.test(b.notes) && /Nie podawać|nie podawać|Bezpieczniej|Najbezpieczniej|pełnego bezpieczeństwa|Kto woli/.test(b.notes)).map(b => b.builtin);
+  t("migracja 5: notki z wersji 1.12 dostają etykietę i nową kolejność", () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const [from, to] = NOTE_FIXES_V5[0];
+    const b0 = BUILTINS.find(b => b.notes.indexOf(to) >= 0);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ metaVersion: 4, seenBuiltins: BUILTINS.map(b => b.builtin),
+      recipes: [{ id: "k2", builtin: b0.builtin, name: b0.name, baseKg: b0.baseKg, ingredients: b0.ingredients, notes: from + "\nX" }] }));
+    load();
+    const r = state.recipes.find(x => x.id === "k2");
+    const ok = r.notes === to + "\nX";
+    if (saved === null) localStorage.removeItem(STORAGE_KEY); else localStorage.setItem(STORAGE_KEY, saved);
+    load();
+    return ok || r.notes;
+  });
+  t("notki: bez pouczeń w żadnym przepisie", () => {
+    const bad = BUILTINS.filter(b => /nie podawać|bezpieczniej|dla pewności|pełnego bezpieczeństwa|kto woli|nie są dla|nie jest dla/i.test(b.notes)).map(b => b.builtin);
     return !bad.length || bad;
   });
-  t("notki wędzenia na zimno: zdanie o pochodzeniu mięsa", () => BUILTINS.filter(b => /To wędzenie na zimno|To wędlina|To ryba wędzona na zimno/.test(b.notes)).every(b => /pochodzenia/.test(b.notes)));
+  t("notki wyrobów surowych: etykieta, potem pochodzenie, świeżość i higiena", () => {
+    const raw = BUILTINS.filter(b => /^⚠ (Wędlina dojrzewająca|Ryba wędzona na zimno)/.test(b.notes));
+    const bad = raw.filter(b => !/^⚠ [^\n]*?\. Najważniejsze są pochodzenie (mięsa|ryby), (jego|jej) świeżość i higiena pracy/.test(b.notes)).map(b => b.builtin);
+    return raw.length >= 20 && !bad.length || { n: raw.length, bad };
+  });
 
   /* ---------- Interfejs kalkulatora solanki ---------- */
   renderBrine();
