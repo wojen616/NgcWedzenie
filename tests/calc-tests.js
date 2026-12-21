@@ -116,6 +116,20 @@
     load();
     return ok || r.notes;
   });
+  t("migracja 6: filet z kurczaka podpisany NOMART.PL, zmienione ręcznie źródło zostaje", () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const b0 = BUILTINS.find(b => b.builtin === "filet-z-kurczaka");
+    const f = SOURCE_FIXES_V6["filet-z-kurczaka"].from;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ metaVersion: 5, seenBuiltins: BUILTINS.map(b => b.builtin), recipes: [
+      { id: "c1", builtin: b0.builtin, name: b0.name, baseKg: b0.baseKg, ingredients: b0.ingredients, source: f.source, author: f.author },
+      { id: "c2", builtin: b0.builtin, name: b0.name + " (moja)", baseKg: b0.baseKg, ingredients: b0.ingredients, source: "mój zeszyt", author: f.author }] }));
+    load();
+    const r1 = state.recipes.find(x => x.id === "c1"), r2 = state.recipes.find(x => x.id === "c2");
+    const ok = r1.source === b0.source && r1.author === "NOMART.PL (YouTube)" && /UNSwuOvOopI/.test(r1.source) && r2.source === "mój zeszyt";
+    if (saved === null) localStorage.removeItem(STORAGE_KEY); else localStorage.setItem(STORAGE_KEY, saved);
+    load();
+    return ok || [r1.source, r1.author, r2.source];
+  });
   t("notki: bez pouczeń w żadnym przepisie", () => {
     const bad = BUILTINS.filter(b => /nie podawać|bezpieczniej|dla pewności|pełnego bezpieczeństwa|kto woli|nie są dla|nie jest dla/i.test(b.notes)).map(b => b.builtin);
     return !bad.length || bad;
