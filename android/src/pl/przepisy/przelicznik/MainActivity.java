@@ -2,6 +2,9 @@ package pl.przepisy.przelicznik;
 
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.net.Uri;
@@ -38,8 +41,13 @@ public class MainActivity extends Activity {
         "https://github.com/wojen616/NgcWedzenie/releases/download/";
     private static final String APK_NAME = "NgcWedzenie.apk";
     private static final String ACTION_INSTALL_STATUS = "pl.przepisy.przelicznik.INSTALL_STATUS";
+    private static final int REQ_EXPORT = 41;
+    private static final int REQ_IMPORT = 42;
+    private static final int MAX_IMPORT_BYTES = 4 * 1024 * 1024;
 
     private WebView web;
+    // Treść pliku czekająca, aż użytkownik wybierze, gdzie go zapisać.
+    private String pendingExport;
     // Adres pobierania ustala wyłącznie Java (na podstawie odpowiedzi GitHuba), nie strona.
     private volatile String updateUrl;
     private volatile long updateSize;
@@ -84,6 +92,7 @@ public class MainActivity extends Activity {
 
     // Systemowy przycisk "wstecz" cofa między ekranami aplikacji.
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
@@ -123,6 +132,90 @@ public class MainActivity extends Activity {
         public void openInstallSettings() {
             runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:" + getPackageName()))));
+        }
+
+        /** Kopiuje tekst do schowka. */
+        @JavascriptInterface
+        public boolean copyText(String text) {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null || text == null) return false;
+            runOnUiThread(() -> cm.setPrimaryClip(ClipData.newPlainText("NgcWedzenie", text)));
+            return true;
+        }
+
+        /** Zapis pliku: systemowe okno „Zapisz jako”, potem zapis w onActivityResult. */
+        @JavascriptInterface
+        public void exportFile(String fileName, String mime, String content) {
+            runOnUiThread(() -> {
+                pendingExport = content;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime)
+                    .putExtra(Intent.EXTRA_TITLE, fileName);
+                try {
+                    startActivityForResult(i, REQ_EXPORT);
+                } catch (ActivityNotFoundException e) {
+                    pendingExport = null;
+                    callJs("onFileError", "Na tym telefonie nie ma aplikacji do zapisywania plików.");
+                }
+            });
+        }
+
+        /** Odczyt pliku: systemowe okno wyboru, treść trafia do window.onImportFile. */
+        @JavascriptInterface
+        public void importFile() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*");
+                try {
+                    startActivityForResult(i, REQ_IMPORT);
+                } catch (ActivityNotFoundException e) {
+                    callJs("onFileError", "Na tym telefonie nie ma aplikacji do wybierania plików.");
+                }
+            });
+        }
+    }
+
+    /* ---------------- Pliki (eksport i import przepisów) ---------------- */
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        final Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+        if (requestCode == REQ_EXPORT) {
+            final String content = pendingExport;
+            pendingExport = null;
+            if (uri == null || content == null) { callJs("onFileCancelled", "export"); return; }
+            new Thread(() -> {
+                try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
+                    if (out == null) throw new IOException("brak strumienia");
+                    out.write(content.getBytes(StandardCharsets.UTF_8));
+                    callJs("onExportDone", "");
+                } catch (Exception e) {
+                    callJs("onFileError", "Nie udało się zapisać pliku.");
+                }
+            }).start();
+        } else if (requestCode == REQ_IMPORT) {
+            if (uri == null) { callJs("onFileCancelled", "import"); return; }
+            new Thread(() -> {
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new IOException("brak strumienia");
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[16 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        bos.write(buf, 0, n);
+                        if (bos.size() > MAX_IMPORT_BYTES) {
+                            callJs("onFileError", "Plik jest za duży – to raczej nie jest kopia przepisów.");
+                            return;
+                        }
+                    }
+                    callJs("onImportFile", new String(bos.toByteArray(), StandardCharsets.UTF_8));
+                } catch (Exception e) {
+                    callJs("onFileError", "Nie udało się odczytać pliku.");
+                }
+            }).start();
         }
     }
 
@@ -250,6 +343,7 @@ public class MainActivity extends Activity {
     }
 
     // Wynik instalacji przychodzi z systemu jako Intent do tej aktywności.
+    @SuppressWarnings("deprecation")
     private void handleInstallStatus(Intent intent) {
         if (intent == null || !ACTION_INSTALL_STATUS.equals(intent.getAction())) return;
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);

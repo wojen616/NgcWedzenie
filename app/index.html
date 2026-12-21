@@ -23,7 +23,8 @@
     --ok: #2e6b3a;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  /* scroll-padding: pole z fokusem nie chowa się pod nagłówkiem ani pod dolnym paskiem */
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; scroll-padding-bottom: 110px; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -39,6 +40,7 @@
     background: var(--accent); color: #fff;
   }
   header h1 { font-size: 1.15rem; margin: 0; line-height: 1.2; }
+  header h1:focus { outline: none; }
   header button {
     min-height: 44px; padding: 8px 14px; margin: 0;
     background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.5);
@@ -53,7 +55,7 @@
   }
   label { display: block; font-weight: 600; margin: 12px 0 6px; }
   label:first-child { margin-top: 0; }
-  input[type="text"], select, textarea {
+  input[type="text"], input[type="search"], select, textarea {
     width: 100%; min-width: 0; min-height: 54px;
     font: inherit; font-size: 1.15rem;
     padding: 10px 14px;
@@ -64,8 +66,14 @@
     background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
     background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
     background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
-  input:focus, select:focus, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  /* Widoczny fokus dla każdego elementu (także pól tekstowych i rozwijanych opisów) */
+  :focus-visible, input:focus, select:focus, textarea:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+  header :focus-visible { outline-color: #fff; }
   input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--error); background-color: var(--error-soft); }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
   .input-row { display: flex; align-items: center; gap: 10px; }
   .unit { font-weight: 700; color: var(--muted); }
   .mass-input { font-size: 1.6rem !important; font-weight: 700; max-width: 200px; }
@@ -78,6 +86,13 @@
   button.primary:active { background: var(--accent-dark); }
   button.danger { border-color: var(--error); color: var(--error); }
   button.block { display: block; width: 100%; margin-top: 12px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .warn-box { background: #fff4dc; border: 1px solid #c98a1b; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .warn-box p { margin: 0 0 6px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .btn-row button { margin: 0; }
+  .report ul { margin: 4px 0 8px; padding-left: 22px; }
+  .report li { overflow-wrap: anywhere; }
   .msg { color: var(--error); font-size: 1rem; margin: 6px 0 0; }
   .msg:empty { display: none; }
   .hint { color: var(--muted); font-size: .95rem; margin: 6px 0 0; }
@@ -99,18 +114,29 @@
   .result .r-val { text-align: right; flex-shrink: 0; max-width: 55%; }
   .result .r-main { display: block; font-size: 1.35rem; font-weight: 800; color: var(--accent-dark); }
   .result .r-sub { display: block; color: var(--muted); font-size: .9rem; }
+  .result .r-round { display: block; color: var(--muted); font-size: .85rem; }
+  .result .r-round.warn { color: #7a4a00; background: #fff4dc; border-radius: 6px; padding: 2px 6px; margin-top: 3px; font-weight: 600; }
+  .results-list { list-style: none; margin: 0; padding: 0; }
+
+  /* wybór przepisu */
+  .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+  .meta-row .hint { margin: 0; }
+  .fav-btn { min-height: 44px; padding: 6px 12px; font-size: .95rem; flex-shrink: 0; }
+  .fav-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 
   /* opcje */
-  .opt-item .name { font-weight: 700; font-size: 1.1rem; }
+  .opt-item .name { font-weight: 700; font-size: 1.1rem; margin: 0; }
   .opt-item .meta { color: var(--muted); font-size: .95rem; }
-  .opt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .opt-actions button { margin: 0; }
+  .opt-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .opt-actions button { margin: 0; padding: 10px 6px; font-size: 1rem; }
 
   /* edytor */
   .ing-card { border-left: 4px solid var(--accent); }
-  .ing-head { display: flex; justify-content: space-between; align-items: center; }
+  .ing-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .ing-head strong { color: var(--muted); font-size: .95rem; }
-  .ing-head button { min-height: 44px; padding: 6px 12px; font-size: .95rem; }
+  .ing-tools { display: flex; gap: 6px; }
+  .ing-head button { min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: .95rem; }
+  .ing-head button.move { padding: 6px; font-size: 1.15rem; }
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .error-box { background: var(--error-soft); color: var(--error); border: 1px solid var(--error); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-weight: 600; }
   .actions-bar {
@@ -121,6 +147,10 @@
   }
   .actions-bar button { margin: 0; }
   @media (min-width: 680px) { .actions-bar { padding-left: calc(50% - 304px); padding-right: calc(50% - 304px); } }
+  /* Otwarta klawiatura: pasek przycisków nie zasłania pól – wraca na koniec formularza */
+  body.kbd-open .actions-bar { position: static; padding: 4px 0 0; border-top: 0; background: transparent; }
+  body.kbd-open main { padding-bottom: 24px; }
+  body.kbd-open .toast { bottom: 16px; }
 
   .update-card { border: 2px solid var(--accent); background: #fff8f2; }
   .update-card .u-title { font-weight: 800; font-size: 1.1rem; color: var(--accent-dark); }
@@ -141,11 +171,12 @@
 </head>
 <body>
 <header>
-  <h1 id="title">NgcWedzenie</h1>
+  <h1 id="title" tabindex="-1">NgcWedzenie</h1>
   <button type="button" id="nav-btn">Opcje</button>
 </header>
 <main id="app"></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<p id="sr-status" class="sr-only" aria-live="polite"></p>
 
 <script>
 /* ================== Dane i stałe ================== */
@@ -371,15 +402,33 @@ function niceNum(x) {
   return numFmt(x, 2);
 }
 
+// Liczba z rozsądną liczbą miejsc po przecinku – małe ilości nie znikają jako „0”.
+function smallNum(x) {
+  if (x === 0) return "0";
+  if (x < 0.001) return "mniej niż 0,001";
+  return numFmt(x, x >= 10 ? 0 : x >= 1 ? 1 : x >= 0.1 ? 2 : 3);
+}
+
 // Liczba łyżeczek -> łyżeczki (do 3) lub łyżki, zaokrąglone praktycznie.
-function spoonText(tsp) {
-  if (tsp < 0.125) return "szczypta";
+// Zwraca tekst i pokazaną ilość w łyżeczkach (null dla „szczypty”).
+function spoonRound(tsp) {
+  if (tsp < 0.125) return { text: "szczypta", tsp: null };
   if (tsp < TSP_PER_TBSP) {
     const q = Math.max(0.25, Math.round(tsp * 4) / 4);
-    return fractionText(q) + " " + plural(q, UNITS.lyzeczka.forms);
+    return { text: fractionText(q) + " " + plural(q, UNITS.lyzeczka.forms), tsp: q };
   }
   const q = Math.round((tsp / TSP_PER_TBSP) * 2) / 2;
-  return fractionText(q) + " " + plural(q, UNITS.lyzka.forms);
+  return { text: fractionText(q) + " " + plural(q, UNITS.lyzka.forms), tsp: q * TSP_PER_TBSP };
+}
+function spoonText(tsp) { return spoonRound(tsp).text; }
+
+// Czy pokazany wynik został zaokrąglony względem dokładnego (ta sama jednostka).
+// warn = duża różnica (od 10%), zwykle przy małych ilościach.
+function roundingNote(shown, exact) {
+  if (!(exact > 0) || Math.abs(shown - exact) <= exact * 0.005) return null;
+  const pct = Math.round(Math.abs(shown - exact) / exact * 100);
+  const text = "zaokrąglono w " + (shown > exact ? "górę" : "dół") + (pct >= 1 ? " o " + pct + "%" : "");
+  return { warn: pct >= 10, text };
 }
 
 // Ilość bazowa do wyświetlenia, np. "½ łyżeczki", "30 g".
@@ -393,71 +442,161 @@ function amountText(amount, unit) {
 // Szacowana waga dla ilości w łyżeczkach/łyżkach, np. "ok. 3,1 g".
 function spoonGrams(amount, unit, gPerTsp) {
   const g = (unit === "lyzka" ? amount * TSP_PER_TBSP : amount) * gPerTsp;
-  return "ok. " + numFmt(g, g < 10 ? 1 : 0) + " g";
+  return "ok. " + smallNum(g) + " g";
 }
 
-// Wynik w praktycznych jednostkach: { main, sub }.
+// Wynik w praktycznych jednostkach: { main, sub, round }.
+// round – informacja o zaokrągleniu (sztuki, łyżeczki, łyżki, szklanki) albo null.
 // gPerTsp – waga łyżeczki, używana do oszacowania gramów przy łyżeczkach i łyżkach.
 function resultText(total, unit, gPerTsp) {
   if (unit === "ml" || unit === "l") {
     const ml = unit === "l" ? total * 1000 : total;
-    if (ml >= 1000) return { main: numFmt(ml / 1000, 2) + " l", sub: numFmt(Math.round(ml), 0) + " ml" };
-    return { main: numFmt(ml, ml < 10 ? 1 : 0) + " ml", sub: ml >= 100 ? numFmt(ml / 1000, 2) + " l" : "" };
+    if (ml >= 1000) return { main: numFmt(ml / 1000, 2) + " l", sub: numFmt(Math.round(ml), 0) + " ml", round: null };
+    return { main: smallNum(ml) + " ml", sub: ml >= 100 ? numFmt(ml / 1000, 2) + " l" : "", round: null };
   }
   if (unit === "g" || unit === "kg") {
     const g = unit === "kg" ? total * 1000 : total;
-    if (g >= 1000) return { main: numFmt(g / 1000, 2) + " kg", sub: numFmt(Math.round(g), 0) + " g" };
-    return { main: numFmt(g, g < 10 ? 1 : 0) + " g", sub: "" };
+    if (g >= 1000) return { main: numFmt(g / 1000, 2) + " kg", sub: numFmt(Math.round(g), 0) + " g", round: null };
+    return { main: smallNum(g) + " g", sub: "", round: null };
   }
   if (unit === "lyzeczka" || unit === "lyzka") {
     const tsp = unit === "lyzka" ? total * TSP_PER_TBSP : total;
-    const exact = Math.round(total * 100) / 100;
+    const s = spoonRound(tsp);
     return {
-      main: spoonText(tsp),
-      sub: "dokładnie " + numFmt(exact, 2) + " " + plural(exact, UNITS[unit].forms) + " · " + spoonGrams(total, unit, gPerTsp)
+      main: s.text,
+      sub: "dokładnie " + smallNum(total) + " " + plural(total, UNITS[unit].forms) + " · " + spoonGrams(total, unit, gPerTsp),
+      round: s.tsp === null ? { warn: false, text: "mniej niż ⅛ łyżeczki" } : roundingNote(s.tsp, tsp)
     };
   }
   if (unit === "szklanka") {
     const q = Math.round(total * 4) / 4;
-    const main = q === 0 ? "mniej niż ¼ szklanki" : fractionText(q) + " " + plural(q, UNITS.szklanka.forms);
-    return { main, sub: "ok. " + numFmt(Math.round(total * GLASS_ML), 0) + " ml" };
+    const ml = "ok. " + numFmt(Math.round(total * GLASS_ML), 0) + " ml";
+    if (q === 0) return { main: "mniej niż ¼ szklanki", sub: ml, round: { warn: false, text: "dokładnie " + smallNum(total) + " szklanki" } };
+    return { main: fractionText(q) + " " + plural(q, UNITS.szklanka.forms), sub: "dokładnie " + smallNum(total) + " " + plural(total, UNITS.szklanka.forms) + " · " + ml, round: roundingNote(q, total) };
   }
-  // sztuki: zaokrąglamy do pełnych, pokazujemy też dokładny wynik
+  // sztuki: zaokrąglamy do pełnych (co najmniej 1), pokazujemy też dokładny wynik
   const rounded = Math.max(1, Math.round(total));
-  const exact = Math.round(total * 10) / 10;
-  return { main: rounded + " szt.", sub: Number.isInteger(exact) ? "" : "dokładnie " + numFmt(exact, 1) + " szt." };
+  const round = roundingNote(rounded, total);
+  return { main: rounded + " szt.", sub: round ? "dokładnie " + smallNum(total) + " szt." : "", round };
 }
 
 function ingredientsCount(n) {
   return n + " " + plural(n, ["składnik", "składniki", "składników"]);
 }
 
-/* ================== Zapis lokalny ================== */
-// seenBuiltins – wbudowane przepisy, które już raz zostały dodane (żeby usunięte nie wracały).
-let state = { recipes: [], selectedId: null, mass: "1", seenBuiltins: [] };
+/* ================== Sprawdzanie przepisów ================== */
+const LIMITS = { name: 200, note: 200, notes: 4000, ingredients: 60, big: 1e9 };
+const isNum = x => typeof x === "number" && Number.isFinite(x);
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
-function isValidRecipe(r) {
-  return r && typeof r.name === "string" && r.baseKg > 0 && Array.isArray(r.ingredients) &&
-    r.ingredients.every(i => i && typeof i.name === "string" && UNITS[i.unit] && i.amount > 0) &&
-    (r.notes === undefined || typeof r.notes === "string");
+// Sprawdza przepis (z zapisu albo z pliku). Zwraca czystą kopię z samymi znanymi polami
+// albo tekst błędu po polsku. Nie kopiuje id ani "builtin" – o tym decyduje wywołujący.
+function cleanRecipe(r) {
+  if (!r || typeof r !== "object" || Array.isArray(r)) return "to nie jest przepis";
+  const name = typeof r.name === "string" ? r.name.trim() : "";
+  if (!name) return "brak nazwy";
+  if (name.length > LIMITS.name) return "za długa nazwa";
+  if (!(isNum(r.baseKg) && r.baseKg > 0 && r.baseKg < LIMITS.big)) return "niepoprawna bazowa masa mięsa";
+  if (!Array.isArray(r.ingredients) || !r.ingredients.length) return "brak składników";
+  if (r.ingredients.length > LIMITS.ingredients) return "za dużo składników";
+  const ingredients = [];
+  for (let n = 0; n < r.ingredients.length; n++) {
+    const i = r.ingredients[n], where = "składnik " + (n + 1) + ": ";
+    if (!i || typeof i !== "object") return where + "niepoprawny";
+    const iname = typeof i.name === "string" ? i.name.trim() : "";
+    if (!iname || iname.length > LIMITS.name) return where + "brak nazwy albo za długa nazwa";
+    if (!(isNum(i.amount) && i.amount > 0 && i.amount < LIMITS.big)) return where + "niepoprawna ilość";
+    if (typeof i.unit !== "string" || !hasOwn(UNITS, i.unit)) return where + "nieznana jednostka";
+    const item = { name: iname, amount: i.amount, unit: i.unit };
+    if (i.gPerTsp !== undefined && i.gPerTsp !== null) {
+      if (!(isNum(i.gPerTsp) && i.gPerTsp > 0 && i.gPerTsp < LIMITS.big)) return where + "niepoprawna waga łyżeczki";
+      item.gPerTsp = i.gPerTsp;
+    }
+    if (i.note !== undefined && i.note !== null && i.note !== "") {
+      if (typeof i.note !== "string" || i.note.length > LIMITS.note) return where + "niepoprawna uwaga";
+      if (i.note.trim()) item.note = i.note.trim();
+    }
+    ingredients.push(item);
+  }
+  const out = { name, baseKg: r.baseKg, ingredients };
+  if (r.notes !== undefined && r.notes !== null && r.notes !== "") {
+    if (typeof r.notes !== "string" || r.notes.length > LIMITS.notes) return "niepoprawny albo za długi opis";
+    if (r.notes.trim()) out.notes = r.notes.trim();
+  }
+  if (r.favorite === true) out.favorite = true;
+  return out;
+}
+const isValidRecipe = r => typeof cleanRecipe(r) === "object";
+
+// Szuka przepisów w uszkodzonym tekście: najpierw całość, potem pojedyncze obiekty {...}.
+function salvageRecipes(raw) {
+  raw = String(raw);
+  try {
+    const d = JSON.parse(raw);
+    const list = Array.isArray(d) ? d : d && Array.isArray(d.recipes) ? d.recipes : null;
+    if (list) return list.filter(isValidRecipe);
+  } catch (e) { /* uszkodzony JSON – szukamy po kawałku */ }
+  const found = [];
+  for (let i = raw.indexOf("{"); i >= 0; i = raw.indexOf("{", i + 1)) {
+    const end = matchingBrace(raw, i);
+    if (end < 0) continue;
+    try {
+      const o = JSON.parse(raw.slice(i, end + 1));
+      if (isValidRecipe(o)) { found.push(o); i = end; }
+    } catch (e) { /* to nie był cały obiekt */ }
+  }
+  return found;
+}
+function matchingBrace(s, start) {
+  let depth = 0, inStr = false;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { if (c === "\\") i++; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return i;
+  }
+  return -1;
 }
 
-function load() {
+/* ================== Zapis lokalny ================== */
+// seenBuiltins – wbudowane przepisy, które już raz zostały dodane (żeby usunięte nie wracały).
+// damaged – zapisane przepisy, których nie da się odczytać. Nie usuwamy ich po cichu:
+// zostają w zapisie, dopóki użytkownik nie zapisze ich do pliku albo sam nie usunie.
+let state = { recipes: [], selectedId: null, mass: "1", seenBuiltins: [], damaged: [] };
+
+// Problem przy odczycie: null, { kind: "broken", raw, backedUp } albo { kind: "nostorage" }.
+let loadProblem = null;
+const BACKUP_KEY = STORAGE_KEY + "-kopia-uszkodzonych";
+
+// Kopia uszkodzonych danych w osobnym miejscu (najwyżej 3 ostatnie, bez powtórzeń).
+function backupRaw(raw, reason) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const data = JSON.parse(raw);
-      state.recipes = (data.recipes || []).filter(isValidRecipe);
-      state.selectedId = data.selectedId || null;
-      state.mass = typeof data.mass === "string" ? data.mass : "1";
-      // Wersje do 1.3 miały tylko polędwicę, dodaną przy pierwszym uruchomieniu.
-      state.seenBuiltins = Array.isArray(data.seenBuiltins) ? data.seenBuiltins : ["poledwica-wieprzowa"];
+    let list = readBackups();
+    if (!list.some(b => b.raw === raw)) {
+      list.unshift({ date: new Date().toISOString(), reason, raw });
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(list.slice(0, 3)));
     }
-  } catch (e) {
-    state.recipes = [];
-    state.seenBuiltins = [];
+    return true;
+  } catch (e) { return false; }
+}
+function readBackups() {
+  try {
+    const l = JSON.parse(localStorage.getItem(BACKUP_KEY));
+    return Array.isArray(l) ? l.filter(b => b && typeof b.raw === "string") : [];
+  } catch (e) { return []; }
+}
+
+function ensureIds(list) {
+  const used = new Set();
+  for (const r of list) {
+    if (typeof r.id !== "string" || !r.id || used.has(r.id)) r.id = uid();
+    used.add(r.id);
   }
-  // Dokładamy wbudowane przepisy, których ten telefon jeszcze nie dostał.
+  return list;
+}
+
+function addMissingBuiltins() {
   let added = false;
   for (const b of BUILTINS) {
     if (state.seenBuiltins.includes(b.builtin)) continue;
@@ -465,18 +604,69 @@ function load() {
     state.seenBuiltins.push(b.builtin);
     added = true;
   }
-  if (added) save();
+  return added;
+}
+
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORAGE_KEY); }
+  catch (e) { loadProblem = { kind: "nostorage" }; }
+
+  if (raw) {
+    let data;
+    try { data = JSON.parse(raw); } catch (e) { data = undefined; }
+    if (!data || typeof data !== "object" || Array.isArray(data) ||
+        (data.recipes !== undefined && !Array.isArray(data.recipes))) {
+      // Zapis jest nieczytelny. Niczego nie nadpisujemy – decyzję podejmie użytkownik (ekran odzyskiwania).
+      loadProblem = { kind: "broken", raw, backedUp: backupRaw(raw, "nie da się odczytać zapisu") };
+      state.recipes = [];
+      return;
+    }
+    const all = data.recipes || [];
+    state.recipes = all.filter(isValidRecipe);
+    state.damaged = (Array.isArray(data.damaged) ? data.damaged : []).concat(all.filter(r => !isValidRecipe(r)));
+    state.selectedId = typeof data.selectedId === "string" ? data.selectedId : null;
+    state.mass = typeof data.mass === "string" ? data.mass : "1";
+    // Wersje do 1.3 miały tylko polędwicę, dodaną przy pierwszym uruchomieniu.
+    state.seenBuiltins = Array.isArray(data.seenBuiltins) ? data.seenBuiltins.filter(x => typeof x === "string") : ["poledwica-wieprzowa"];
+    ensureIds(state.recipes);
+  }
+  // Dokładamy wbudowane przepisy, których ten telefon jeszcze nie dostał.
+  const added = addMissingBuiltins();
   if (!state.recipes.some(r => r.id === state.selectedId)) {
     state.selectedId = state.recipes.length ? state.recipes[0].id : null;
   }
+  if (added) save();
 }
 
 function save() {
+  // Przy nieczytelnym zapisie nic nie zapisujemy, żeby nie przykryć starych danych.
+  if (loadProblem && loadProblem.kind === "broken") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {
     toast("Nie udało się zapisać na urządzeniu – zmiany znikną po zamknięciu.");
   }
+}
+
+// Komunikat dla czytników ekranu (bez pokazywania na ekranie).
+let announceTimer;
+function announce(text, delay) {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => { document.getElementById("sr-status").textContent = text; }, delay || 0);
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l");
+const sameName = (a, b) => fold(a).trim().replace(/\s+/g, " ") === fold(b).trim().replace(/\s+/g, " ");
+
+// Nazwa, której jeszcze nie ma na liście: "X (kopia)", "X (kopia 2)", ...
+function uniqueName(base, suffix, taken) {
+  const names = taken || state.recipes.map(r => r.name);
+  const free = n => !names.some(x => sameName(x, n));
+  let n = base + " (" + suffix + ")";
+  for (let k = 2; !free(n); k++) n = base + " (" + suffix + " " + k + ")";
+  return n;
 }
 
 let toastTimer;
@@ -505,20 +695,83 @@ const titleEl = document.getElementById("title");
 const navBtn = document.getElementById("nav-btn");
 let draft = null; // edytowany przepis
 
+let routedOnce = false;
 function route() {
   const h = location.hash;
-  if (h === "#opcje") { draft = null; renderOptions(); }
+  if (h !== "#opcje") importReport = null; // raport importu widać tylko w Opcjach, do wyjścia
+  if (loadProblem && loadProblem.kind === "broken") { draft = null; renderRecovery(); }
+  else if (h === "#opcje") { draft = null; renderOptions(); }
   else if (h === "#nowy") {
-    if (!draft || draft.id !== null) draft = newDraft(null);
+    if (!draft || draft.id !== null || draft.copyOf) draft = newDraft(null);
     renderEditor();
-  } else if (h.startsWith("#edytuj-")) {
-    const id = decodeURIComponent(h.slice(8));
+  } else if (h.startsWith("#edytuj-") || h.startsWith("#kopia-")) {
+    const copy = h.startsWith("#kopia-");
+    const id = decodeURIComponent(h.slice(copy ? 7 : 8));
     const recipe = state.recipes.find(r => r.id === id);
     if (!recipe) { history.replaceState(null, "", "#opcje"); return route(); }
-    if (!draft || draft.id !== id) draft = newDraft(recipe);
+    if (copy) {
+      // Kopia: edytor z treścią przepisu, zapis tworzy nowy przepis (Anuluj niczego nie dodaje).
+      if (!draft || draft.copyOf !== id) {
+        draft = newDraft(recipe);
+        draft.id = null;
+        draft.copyOf = id;
+        draft.name = uniqueName(recipe.name, "kopia");
+      }
+    } else if (!draft || draft.id !== id) draft = newDraft(recipe);
     renderEditor();
   } else { draft = null; renderMain(); }
   window.scrollTo(0, 0);
+  // Po przejściu na inny ekran czytnik ekranu zaczyna od jego tytułu.
+  if (routedOnce) titleEl.focus({ preventScroll: true });
+  routedOnce = true;
+}
+
+/* ================== Odzyskiwanie nieczytelnych danych ================== */
+function renderRecovery() {
+  titleEl.textContent = "Problem z zapisanymi danymi";
+  navBtn.hidden = true;
+  const p = loadProblem;
+  app.innerHTML =
+    '<div class="error-box" role="alert">Nie udało się odczytać zapisanych przepisów.</div>' +
+    '<div class="card"><p style="margin-top:0">Dane <strong>nie zostały usunięte</strong>. Aplikacja niczego nie zapisze, dopóki nie wybierzesz, co zrobić.</p>' +
+    (p.backedUp
+      ? '<p class="hint">Kopia nieczytelnych danych jest też zachowana na telefonie – później znajdziesz ją w Opcjach.</p>'
+      : '<p class="hint">Nie udało się zrobić dodatkowej kopii na telefonie. Zanim zaczniesz od nowa, zapisz dane do pliku.</p>') +
+    "</div>" +
+    '<div class="card"><h2>1. Odzyskaj przepisy</h2><p class="hint">Aplikacja poszuka w danych przepisów, które da się jeszcze odczytać.</p>' +
+    '<button type="button" class="primary block" id="rec-salvage">Odzyskaj, co się da</button><p class="msg" id="rec-msg" aria-live="polite"></p></div>' +
+    '<div class="card"><h2>2. Zapisz dane do pliku</h2><p class="hint">Plik tekstowy z całymi danymi – na wszelki wypadek albo do pomocy przy naprawie.</p>' +
+    '<button type="button" class="block" id="rec-export">Zapisz dane do pliku</button></div>' +
+    '<div class="card"><h2>3. Zacznij od nowa</h2><p class="hint">Tylko wbudowane przepisy. Twoje dane zostaną w kopii na telefonie' + (p.backedUp ? "" : " – ale tej kopii nie udało się zrobić") + ".</p>" +
+    '<button type="button" class="danger block" id="rec-reset">Zacznij od nowa</button></div>';
+
+  const finish = text => {
+    loadProblem = null;
+    navBtn.hidden = false;
+    if (!state.recipes.some(r => r.id === state.selectedId)) state.selectedId = state.recipes.length ? state.recipes[0].id : null;
+    save();
+    history.replaceState(null, "", "#");
+    route();
+    toast(text);
+  };
+  document.getElementById("rec-salvage").onclick = () => {
+    const found = salvageRecipes(p.raw);
+    const msg = document.getElementById("rec-msg");
+    if (!found.length) { msg.textContent = "Nie znaleziono żadnego przepisu, który da się odczytać. Zapisz dane do pliku albo zacznij od nowa."; return; }
+    const names = found.map(r => "• " + r.name).join("\n");
+    if (!confirm("Znaleziono przepisy: " + found.length + "\n" + names + "\n\nZapisać je i wrócić do aplikacji?")) return;
+    state = { recipes: ensureIds(found.map(r => Object.assign({ id: r.id }, cleanRecipe(r), r.builtin ? { builtin: String(r.builtin) } : {}))),
+      selectedId: null, mass: "1", seenBuiltins: BUILTINS.map(b => b.builtin), damaged: [] };
+    finish("Odzyskano przepisy: " + found.length + ".");
+  };
+  document.getElementById("rec-export").onclick = () => saveTextFile("ngcwedzenie-dane-" + today() + ".txt", "text/plain", p.raw);
+  document.getElementById("rec-reset").onclick = () => {
+    const warn = p.backedUp ? "Kopia starych danych zostanie na telefonie (Opcje)." : "Stare dane zostaną utracone, jeśli nie zapisano ich do pliku.";
+    if (!confirm("Zacząć od nowa z wbudowanymi przepisami?\n" + warn)) return;
+    state = { recipes: [], selectedId: null, mass: "1", seenBuiltins: [], damaged: [] };
+    addMissingBuiltins();
+    finish("Zaczęto od nowa.");
+  };
 }
 
 /* ================== Ekran główny ================== */
@@ -527,48 +780,129 @@ function renderMain() {
   navBtn.textContent = "Opcje";
   navBtn.onclick = () => go("#opcje");
 
+  navBtn.hidden = false;
+
   if (!state.recipes.length) {
-    app.innerHTML =
+    app.innerHTML = damagedNotice() +
       '<div class="card empty"><p>Nie masz jeszcze żadnego przepisu.</p>' +
       '<button type="button" class="primary block" id="add-first">+ Dodaj przepis</button></div>';
     document.getElementById("add-first").onclick = () => go("#nowy");
+    bindDamagedNotice();
     return;
   }
 
-  // Lista rozwijana – strona nie rośnie przy wielu przepisach.
-  let html = '<div id="update-box" data-where="main"></div>' +
-    '<div class="card"><label for="recipe-select">Przepis</label><select id="recipe-select">';
-  for (const r of state.recipes) {
-    html += '<option value="' + esc(r.id) + '"' + (r.id === state.selectedId ? " selected" : "") + ">" + esc(r.name) + "</option>";
-  }
-  html += '</select><p class="hint" id="recipe-meta"></p></div>';
+  // Wyszukiwanie + lista rozwijana (ulubione na górze) – strona nie rośnie przy wielu przepisach.
+  let html = '<div id="update-box" data-where="main"></div>' + damagedNotice() +
+    '<div class="card">' +
+    '<label for="recipe-search">Szukaj przepisu</label>' +
+    '<input type="search" id="recipe-search" autocomplete="off" enterkeyhint="search" placeholder="nazwa albo składnik, np. czosnek" aria-describedby="search-msg" value="' + esc(searchQuery) + '">' +
+    '<p class="hint" id="search-msg" aria-live="polite"></p>' +
+    '<label for="recipe-select">Przepis</label><select id="recipe-select" aria-describedby="recipe-meta"></select>' +
+    '<div class="meta-row"><p class="hint" id="recipe-meta"></p>' +
+    '<button type="button" class="fav-btn" id="fav-btn" aria-pressed="false"><span aria-hidden="true" id="fav-star">☆</span> Ulubiony</button></div></div>';
   html += '<h2>Ile masz mięsa?</h2><div class="card">' +
-    '<label for="mass">Masa mięsa</label>' +
-    '<div class="input-row"><input type="text" id="mass" class="mass-input" inputmode="decimal" autocomplete="off" aria-describedby="mass-msg" value="' + esc(state.mass) + '"><span class="unit">kg</span></div>' +
-    '<p class="msg" id="mass-msg" role="alert"></p></div>';
-  html += '<h2>Potrzebne składniki</h2><div class="card" id="results" aria-live="polite"></div><div id="notes-wrap"></div>';
+    '<label for="mass">Masa mięsa (kg)</label>' +
+    '<div class="input-row"><input type="text" id="mass" class="mass-input" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-describedby="mass-msg" value="' + esc(state.mass) + '"><span class="unit" aria-hidden="true">kg</span></div>' +
+    '<p class="msg" id="mass-msg" aria-live="polite"></p></div>';
+  html += '<h2 id="results-title">Potrzebne składniki</h2><div class="card" id="results"></div>' +
+    '<button type="button" class="block" id="copy-btn" hidden>Kopiuj listę składników</button>' +
+    '<div id="notes-wrap"></div>';
   app.innerHTML = html;
 
   const select = document.getElementById("recipe-select");
-  const showMeta = () => {
-    const r = state.recipes.find(x => x.id === state.selectedId);
-    document.getElementById("recipe-meta").textContent =
-      r ? "na " + numFmt(r.baseKg, 3) + " kg mięsa · " + ingredientsCount(r.ingredients.length) : "";
-  };
   select.addEventListener("change", () => {
     state.selectedId = select.value;
     save();
-    showMeta();
+    showRecipeMeta();
     renderResults();
   });
-  showMeta();
-  document.getElementById("mass").addEventListener("input", e => {
+  document.getElementById("recipe-search").addEventListener("input", e => {
+    searchQuery = e.target.value;
+    fillRecipeSelect();
+    renderResults();
+  });
+  document.getElementById("fav-btn").onclick = () => {
+    const r = state.recipes.find(x => x.id === state.selectedId);
+    if (!r) return;
+    if (r.favorite) delete r.favorite; else r.favorite = true;
+    save();
+    fillRecipeSelect();
+    announce(r.favorite ? "Dodano do ulubionych." : "Usunięto z ulubionych.");
+  };
+  const mass = document.getElementById("mass");
+  mass.addEventListener("input", e => {
     state.mass = e.target.value;
     save();
     renderResults();
   });
+  mass.addEventListener("keydown", e => { if (e.key === "Enter") mass.blur(); }); // chowa klawiaturę
+  document.getElementById("copy-btn").onclick = () => {
+    const text = copyListText();
+    if (text) copyText(text, "Skopiowano listę składników.");
+  };
+  bindDamagedNotice();
+  fillRecipeSelect();
   renderResults();
   refreshUpdateUi();
+}
+
+let searchQuery = "";
+
+function recipeMatches(r, q) {
+  const f = fold(q).trim();
+  return !f || fold(r.name).includes(f) || r.ingredients.some(i => fold(i.name).includes(f));
+}
+
+// Wypełnia listę przepisów według wyszukiwania. Ulubione są w osobnej grupie na górze.
+function fillRecipeSelect() {
+  const select = document.getElementById("recipe-select");
+  const msg = document.getElementById("search-msg");
+  if (!select) return;
+  const q = searchQuery.trim();
+  const ordered = state.recipes.filter(r => r.favorite).concat(state.recipes.filter(r => !r.favorite));
+  let list = ordered.filter(r => recipeMatches(r, q));
+  if (q && !list.length) {
+    msg.textContent = "Brak przepisów pasujących do „" + q + "”. Pokazuję wszystkie.";
+    list = ordered;
+  } else {
+    msg.textContent = q ? "Pasujące przepisy: " + list.length + " z " + state.recipes.length + "." : "";
+  }
+  if (!list.some(r => r.id === state.selectedId)) { state.selectedId = list[0].id; save(); }
+  const opt = r => '<option value="' + esc(r.id) + '"' + (r.id === state.selectedId ? " selected" : "") + ">" +
+    (r.favorite ? "★ " : "") + esc(r.name) + "</option>";
+  const favs = list.filter(r => r.favorite), rest = list.filter(r => !r.favorite);
+  select.innerHTML = favs.length
+    ? '<optgroup label="Ulubione">' + favs.map(opt).join("") + "</optgroup>" +
+      (rest.length ? '<optgroup label="Pozostałe">' + rest.map(opt).join("") + "</optgroup>" : "")
+    : list.map(opt).join("");
+  showRecipeMeta();
+}
+
+function showRecipeMeta() {
+  const r = state.recipes.find(x => x.id === state.selectedId);
+  const meta = document.getElementById("recipe-meta"), fav = document.getElementById("fav-btn");
+  if (!meta) return;
+  meta.textContent = r ? "na " + numFmt(r.baseKg, 3) + " kg mięsa · " + ingredientsCount(r.ingredients.length) : "";
+  fav.hidden = !r;
+  fav.setAttribute("aria-pressed", r && r.favorite ? "true" : "false");
+  document.getElementById("fav-star").textContent = r && r.favorite ? "★" : "☆";
+}
+
+// Ostrzeżenie o uszkodzonych przepisach (nie zostały usunięte – są w Opcjach).
+let damagedDismissed = false;
+function damagedNotice() {
+  const n = state.damaged.length;
+  if (!n || damagedDismissed) return "";
+  return '<div class="warn-box" role="status"><p><strong>Nie udało się wczytać ' + n + " " +
+    plural(n, ["zapisanego przepisu", "zapisanych przepisów", "zapisanych przepisów"]) + ".</strong> " +
+    (n === 1 ? "Nie został usunięty – w Opcjach możesz zapisać go do pliku.</p>" : "Nie zostały usunięte – w Opcjach możesz zapisać je do pliku.</p>") +
+    '<div class="btn-row"><button type="button" id="dmg-open">Przejdź do Opcji</button><button type="button" id="dmg-hide">Ukryj</button></div></div>';
+}
+function bindDamagedNotice() {
+  const open = document.getElementById("dmg-open");
+  if (!open) return;
+  open.onclick = () => go("#opcje");
+  document.getElementById("dmg-hide").onclick = () => { damagedDismissed = true; renderMain(); };
 }
 
 function massError(p) {
@@ -600,23 +934,60 @@ function renderResults() {
   input.setAttribute("aria-invalid", err ? "true" : "false");
 
   renderNotes(recipe);
+  const copyBtn = document.getElementById("copy-btn");
+  copyBtn.hidden = true;
   if (!recipe) { box.innerHTML = '<p class="empty">Wybierz przepis z listy powyżej.</p>'; return; }
   if (err) { box.innerHTML = '<p class="empty">Wpisz poprawną masę mięsa, aby zobaczyć wyniki.</p>'; return; }
 
   const kg = p.value;
   const factor = kg / recipe.baseKg;
   let html = '<p class="info"><strong>' + esc(recipe.name) + "</strong><br>Przepis jest na " + numFmt(recipe.baseKg, 3) +
-    " kg mięsa. Ty masz <strong>" + numFmt(kg, 3) + " kg</strong>, więc każdą ilość mnożymy × <strong>" + numFmt(factor, 3) + "</strong>.</p>";
+    " kg mięsa. Ty masz <strong>" + numFmt(kg, 3) + " kg</strong>, więc każdą ilość mnożymy × <strong>" + numFmt(factor, 3) + "</strong>.</p>" +
+    '<ul class="results-list" aria-labelledby="results-title">';
+  let rounded = 0, warned = 0;
   for (const ing of recipe.ingredients) {
     const g = gramsPerTsp(ing);
     const r = resultText(ing.amount * factor, ing.unit, g);
+    if (r.round) rounded++;
+    if (r.round && r.round.warn) warned++;
     const baseGrams = isSpoon(ing.unit) ? " (" + spoonGrams(ing.amount, ing.unit, g) + ")" : "";
-    html += '<div class="result"><div class="r-name">' + esc(ing.name) +
+    html += '<li class="result"><div class="r-name">' + esc(ing.name) +
       '<span class="r-base">w przepisie: ' + amountText(ing.amount, ing.unit) + baseGrams + "</span>" +
       (ing.note ? '<span class="r-note">' + esc(ing.note) + "</span>" : "") + "</div>" +
-      '<div class="r-val"><span class="r-main">' + r.main + "</span>" + (r.sub ? '<span class="r-sub">' + r.sub + "</span>" : "") + "</div></div>";
+      '<div class="r-val"><span class="r-main">' +
+      (r.round ? '<span aria-hidden="true">≈ </span><span class="sr-only">około </span>' : "") + r.main + "</span>" +
+      (r.sub ? '<span class="r-sub">' + r.sub + "</span>" : "") +
+      (r.round ? '<span class="r-round' + (r.round.warn ? " warn" : "") + '">' + (r.round.warn ? '<span aria-hidden="true">⚠ </span>' : "") + r.round.text + "</span>" : "") +
+      "</div></li>";
   }
+  html += "</ul>";
+  if (rounded) html += '<p class="hint">≈ – wynik zaokrąglony do wygodnej miary. Pod spodem jest dokładna wartość.</p>';
+  if (warned) html += '<p class="hint"><span aria-hidden="true">⚠</span> Duże zaokrąglenie (10% i więcej) – zdarza się przy małych ilościach. Sprawdź, czy taka ilość pasuje.</p>';
   box.innerHTML = html;
+  copyBtn.hidden = false;
+  // Krótka informacja dla czytnika ekranu, dopiero gdy użytkownik przestanie pisać.
+  announce("Przeliczono " + recipe.name + " dla " + numFmt(kg, 3) + " kg: " + ingredientsCount(recipe.ingredients.length) + ".", 900);
+}
+
+// Tekst do schowka: nazwa przepisu, masa mięsa i przeliczone składniki.
+function copyListText() {
+  const recipe = state.recipes.find(r => r.id === state.selectedId);
+  const p = parseNumber(state.mass);
+  if (!recipe || massError(p)) return "";
+  const factor = p.value / recipe.baseKg;
+  const lines = [
+    recipe.name + " – " + numFmt(p.value, 3) + " kg mięsa",
+    "Przeliczono z przepisu na " + numFmt(recipe.baseKg, 3) + " kg (× " + numFmt(factor, 3) + ").",
+    ""
+  ];
+  for (const ing of recipe.ingredients) {
+    const r = resultText(ing.amount * factor, ing.unit, gramsPerTsp(ing));
+    const extra = [r.sub, r.round && r.round.text].filter(Boolean).join("; ");
+    lines.push("- " + ing.name + ": " + (r.round ? "≈ " : "") + r.main + (extra ? " (" + extra + ")" : ""));
+    if (ing.note) lines.push("  uwaga: " + ing.note);
+  }
+  lines.push("", "NgcWedzenie");
+  return lines.join("\n");
 }
 
 /* ================== Opcje: lista przepisów ================== */
@@ -625,24 +996,76 @@ function renderOptions() {
   navBtn.textContent = "← Wróć";
   navBtn.onclick = () => goBack("#");
 
-  let html = '<button type="button" class="primary block" id="add-recipe" style="margin-top:0">+ Dodaj nowy przepis</button><h2>Zapisane przepisy</h2>';
+  navBtn.hidden = false;
+  const own = state.recipes.filter(r => !r.builtin);
+  let html = importReportHtml() +
+    '<button type="button" class="primary block" id="add-recipe" style="margin-top:0">+ Dodaj nowy przepis</button><h2>Zapisane przepisy</h2>';
   if (!state.recipes.length) html += '<div class="card empty"><p>Brak przepisów.</p></div>';
   for (const r of state.recipes) {
-    html += '<div class="card opt-item"><div class="name">' + esc(r.name) + "</div>" +
-      '<div class="meta">na ' + numFmt(r.baseKg, 3) + " kg mięsa · " + ingredientsCount(r.ingredients.length) + "</div>" +
-      '<div class="opt-actions"><button type="button" data-edit="' + esc(r.id) + '">Edytuj</button>' +
-      '<button type="button" class="danger" data-del="' + esc(r.id) + '">Usuń</button></div></div>';
+    const n = esc(r.name);
+    html += '<div class="card opt-item"><h3 class="name">' + (r.favorite ? '<span aria-hidden="true">★ </span><span class="sr-only">Ulubiony: </span>' : "") + n + "</h3>" +
+      '<div class="meta">na ' + numFmt(r.baseKg, 3) + " kg mięsa · " + ingredientsCount(r.ingredients.length) + (r.builtin ? " · wbudowany" : "") + "</div>" +
+      '<div class="opt-actions"><button type="button" data-edit="' + esc(r.id) + '" aria-label="Edytuj: ' + n + '">Edytuj</button>' +
+      '<button type="button" data-copy="' + esc(r.id) + '" aria-label="Duplikuj: ' + n + '">Duplikuj</button>' +
+      '<button type="button" class="danger" data-del="' + esc(r.id) + '" aria-label="Usuń: ' + n + '">Usuń</button></div></div>';
   }
   const missing = BUILTINS.filter(b => !hasBuiltin(b));
   if (missing.length) {
     html += '<button type="button" class="block" id="restore">Przywróć wbudowane przepisy (' + missing.length + ")</button>" +
       '<p class="hint">' + missing.map(b => esc(b.name)).join(", ") + "</p>";
   }
+
+  html += '<h2>Kopia przepisów w pliku</h2><div class="card">' +
+    '<p style="margin-top:0">Twoje własne przepisy: <strong>' + own.length + "</strong>.</p>" +
+    '<button type="button" class="block" id="export"' + (own.length ? "" : " disabled") + ">Eksportuj moje przepisy do pliku</button>" +
+    '<p class="hint">Wbudowanych przepisów nie trzeba eksportować – są w aplikacji. Zmieniony wbudowany przepis zachowasz w pliku, jeśli najpierw zrobisz jego kopię (Duplikuj).</p>' +
+    '<button type="button" class="block" id="import">Importuj przepisy z pliku</button>' +
+    '<p class="hint">Import tylko dodaje przepisy. Niczego nie nadpisuje ani nie usuwa, a przepisy, które już masz, pomija.</p></div>';
+
+  if (state.damaged.length) {
+    html += '<h2>Uszkodzone przepisy</h2><div class="card warn-box">' +
+      "<p>Tych zapisanych przepisów (" + state.damaged.length + ") nie da się wczytać. Nie zostały usunięte.</p>" +
+      '<div class="btn-row"><button type="button" id="dmg-export">Zapisz do pliku</button><button type="button" class="danger" id="dmg-delete">Usuń je</button></div></div>';
+  }
+  const backups = readBackups();
+  if (backups.length) {
+    html += '<h2>Kopia nieczytelnych danych</h2><div class="card">' +
+      '<p style="margin-top:0">Na telefonie jest kopia danych, których kiedyś nie dało się odczytać (' +
+      backups.map(b => esc(String(b.date).slice(0, 10))).join(", ") + ").</p>" +
+      '<button type="button" class="block" id="bk-import">Spróbuj odzyskać z niej przepisy</button>' +
+      '<div class="btn-row"><button type="button" id="bk-export">Zapisz do pliku</button><button type="button" class="danger" id="bk-delete">Usuń kopię</button></div></div>';
+  }
+
   html += '<h2>Aktualizacje</h2><div id="update-box" data-where="options"></div>';
   app.innerHTML = html;
   refreshUpdateUi();
 
   document.getElementById("add-recipe").onclick = () => go("#nowy");
+  document.getElementById("export").onclick = exportRecipes;
+  document.getElementById("import").onclick = openTextFile;
+  const closeReport = document.getElementById("report-close");
+  if (closeReport) closeReport.onclick = () => { importReport = null; renderOptions(); titleEl.focus(); };
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on("dmg-export", () => saveTextFile("ngcwedzenie-uszkodzone-przepisy-" + today() + ".json", "application/json", JSON.stringify(state.damaged, null, 2)));
+  on("dmg-delete", () => {
+    if (!confirm("Usunąć uszkodzone przepisy (" + state.damaged.length + ")?\nTej operacji nie można cofnąć. Jeśli chcesz je zachować, najpierw zapisz je do pliku.")) return;
+    state.damaged = [];
+    save();
+    renderOptions();
+    titleEl.focus();
+    toast("Usunięto uszkodzone przepisy.");
+  });
+  const backupText = () => backups.map(b => b.raw).join("\n\n");
+  on("bk-import", () => handleImport(backupText()));
+  on("bk-export", () => saveTextFile("ngcwedzenie-dane-" + today() + ".txt", "text/plain", backupText()));
+  on("bk-delete", () => {
+    if (!confirm("Usunąć kopię nieczytelnych danych?\nTej operacji nie można cofnąć.")) return;
+    try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* nic */ }
+    renderOptions();
+    titleEl.focus();
+    toast("Usunięto kopię.");
+  });
+  app.querySelectorAll("[data-copy]").forEach(b => { b.onclick = () => go("#kopia-" + encodeURIComponent(b.dataset.copy)); });
   const restore = document.getElementById("restore");
   if (restore) restore.onclick = () => {
     for (const b of missing) state.recipes.push(builtinRecipe(b));
@@ -660,10 +1083,178 @@ function renderOptions() {
       if (state.selectedId === r.id) state.selectedId = state.recipes.length ? state.recipes[0].id : null;
       save();
       renderOptions();
+      titleEl.focus();
       toast("Usunięto przepis.");
     };
   });
 }
+
+/* ================== Eksport i import ================== */
+const EXPORT_FORMAT = 1;
+const MAX_IMPORT_CHARS = 2 * 1024 * 1024;
+
+// Eksportuje tylko własne przepisy (bez wbudowanych) – czyste kopie bez id.
+function exportRecipes() {
+  const own = state.recipes.filter(r => !r.builtin).map(cleanRecipe).filter(r => typeof r === "object");
+  if (!own.length) { toast("Nie masz własnych przepisów do eksportu."); return; }
+  const data = { app: "NgcWedzenie", format: EXPORT_FORMAT, exportedAt: new Date().toISOString(), recipes: own };
+  saveTextFile("ngcwedzenie-przepisy-" + today() + ".json", "application/json", JSON.stringify(data, null, 2));
+}
+
+// Treść przepisu bez nazwy i ulubionych – do wykrywania takich samych przepisów.
+function contentKey(r) {
+  const c = cleanRecipe(r);
+  return typeof c === "object" ? JSON.stringify([c.baseKg, c.ingredients, c.notes || ""]) : "";
+}
+
+// Analiza pliku: co dodać, co pominąć i dlaczego. Nic jeszcze nie zapisuje.
+function planImport(text) {
+  text = String(text).replace(/^\uFEFF/, "");
+  if (text.length > MAX_IMPORT_CHARS) return { error: "Plik jest za duży – to raczej nie jest kopia przepisów." };
+  let data, list = null, salvaged = false;
+  try { data = JSON.parse(text); } catch (e) { data = undefined; }
+  if (Array.isArray(data)) list = data;
+  else if (data && typeof data === "object") {
+    if (isNum(data.format) && data.format > EXPORT_FORMAT) return { error: "Ten plik pochodzi z nowszej wersji aplikacji. Zaktualizuj NgcWedzenie i spróbuj ponownie." };
+    if (Array.isArray(data.recipes)) list = data.recipes;
+  }
+  if (!list) {
+    // Nie jest to zwykła kopia (np. uszkodzone dane) – szukamy w niej przepisów.
+    list = salvageRecipes(text);
+    salvaged = true;
+    if (!list.length) {
+      return { error: data === undefined
+        ? "Nie da się odczytać tego pliku. Wybierz plik .json zapisany przez NgcWedzenie (Eksportuj moje przepisy)."
+        : "W tym pliku nie ma żadnych przepisów." };
+    }
+  }
+  if (!list.length) return { error: "W tym pliku nie ma żadnych przepisów." };
+  if (list.length > 500) return { error: "W pliku jest za dużo przepisów (ponad 500)." };
+
+  const plan = { add: [], same: [], bad: [], salvaged };
+  const names = state.recipes.map(r => r.name);
+  const keys = state.recipes.map(r => ({ name: r.name, key: contentKey(r) }));
+  list.forEach((r, n) => {
+    const c = cleanRecipe(r);
+    if (typeof c !== "object") {
+      const label = r && typeof r.name === "string" && r.name.trim() ? "„" + r.name.trim().slice(0, 60) + "”" : "przepis nr " + (n + 1);
+      plan.bad.push(label + " – " + c);
+      return;
+    }
+    const key = contentKey(c);
+    if (keys.some(k => k.key === key && sameName(k.name, c.name))) { plan.same.push(c.name); return; }
+    const original = c.name;
+    if (names.some(x => sameName(x, c.name))) {
+      const renamed = uniqueName(c.name, "import", names);
+      if (renamed.length <= LIMITS.name) c.name = renamed;
+      else { plan.bad.push("„" + original.slice(0, 60) + "” – za długa nazwa, by dodać ją jako kopię"); return; }
+    }
+    names.push(c.name);
+    keys.push({ name: c.name, key });
+    plan.add.push({ recipe: c, renamedFrom: c.name !== original ? original : null });
+  });
+  return plan;
+}
+
+let importReport = null;
+
+function handleImport(text) {
+  const plan = planImport(text);
+  if (plan.error) {
+    importReport = { error: plan.error };
+    if (location.hash !== "#opcje") go("#opcje"); else { renderOptions(); titleEl.focus(); }
+    return;
+  }
+  const renamed = plan.add.filter(a => a.renamedFrom);
+  if (plan.add.length) {
+    const lines = ["Import z pliku:"];
+    if (plan.salvaged) lines.push("(plik nie jest zwykłą kopią – przepisy odczytano z jego treści)");
+    lines.push("• do dodania: " + plan.add.length);
+    if (renamed.length) lines.push("  w tym o nazwie, która już jest (dostaną dopisek „(import)”): " + renamed.length);
+    if (plan.same.length) lines.push("• takie same jak Twoje – pominięte: " + plan.same.length);
+    if (plan.bad.length) lines.push("• błędne – pominięte: " + plan.bad.length);
+    lines.push("", "Dodać " + plan.add.length + " " + plural(plan.add.length, ["przepis", "przepisy", "przepisów"]) + "? Obecne przepisy nie zostaną zmienione.");
+    if (!confirm(lines.join("\n"))) return;
+    for (const a of plan.add) state.recipes.push(Object.assign({ id: uid() }, a.recipe));
+    if (!state.recipes.some(r => r.id === state.selectedId)) state.selectedId = state.recipes[0].id;
+    save();
+  }
+  importReport = plan;
+  if (location.hash !== "#opcje") go("#opcje"); else { renderOptions(); titleEl.focus(); }
+  toast(plan.add.length ? "Dodano przepisy: " + plan.add.length + "." : "Nic nowego do dodania.");
+}
+
+function importReportHtml() {
+  const p = importReport;
+  if (!p) return "";
+  let h = '<div class="card report ' + (p.error ? "error-box" : "info") + '" role="status"><p style="margin-top:0"><strong>';
+  if (p.error) h += "Nie zaimportowano.</strong> " + esc(p.error) + "</p>";
+  else {
+    h += "Wynik importu</strong></p>";
+    const list = (title, items) => items.length
+      ? "<p style=\"margin:6px 0 0\">" + title + " (" + items.length + "):</p><ul>" + items.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "";
+    h += list("Dodano", p.add.map(a => a.recipe.name + (a.renamedFrom ? " (w pliku: „" + a.renamedFrom + "”)" : "")));
+    h += list("Pominięto – już je masz", p.same);
+    h += list("Pominięto – błędne", p.bad);
+    if (!p.add.length && !p.same.length && !p.bad.length) h += "<p>Plik był pusty.</p>";
+  }
+  return h + '<button type="button" class="block" id="report-close">Zamknij</button></div>';
+}
+
+/* ================== Pliki i schowek ================== */
+// W aplikacji na telefonie robi to MainActivity.java (systemowe okno wyboru pliku),
+// w przeglądarce – zwykłe pobieranie pliku i okno wyboru pliku.
+const bridgeHas = fn => hasBridge() && typeof window.NgcApp[fn] === "function";
+
+function saveTextFile(name, mime, text) {
+  if (bridgeHas("exportFile")) { window.NgcApp.exportFile(name, mime, text); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: mime + ";charset=utf-8" }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("Zapisano plik " + name + ".");
+}
+
+function openTextFile() {
+  if (bridgeHas("importFile")) { window.NgcApp.importFile(); return; }
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json,text/plain";
+  input.onchange = () => {
+    const f = input.files[0];
+    if (!f) return;
+    if (f.size > MAX_IMPORT_CHARS * 2) { window.onFileError("Plik jest za duży – to raczej nie jest kopia przepisów."); return; }
+    f.text().then(window.onImportFile, () => window.onFileError("Nie udało się odczytać pliku."));
+  };
+  input.click();
+}
+
+async function copyText(text, okMessage) {
+  let ok = false;
+  if (bridgeHas("copyText")) { try { ok = window.NgcApp.copyText(text) === true; } catch (e) { ok = false; } }
+  if (!ok && navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = false; }
+  }
+  if (!ok) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+  }
+  toast(ok ? okMessage : "Nie udało się skopiować. Spróbuj jeszcze raz.");
+}
+
+// Odpowiedzi z MainActivity.java
+window.onImportFile = text => handleImport(text);
+window.onExportDone = () => toast("Zapisano plik.");
+window.onFileError = msg => toast(msg);
+window.onFileCancelled = () => {};
 
 /* ================== Edytor przepisu ================== */
 function presetFor(name) {
@@ -693,56 +1284,62 @@ function newDraftIngredient() {
 
 function renderEditor() {
   const d = draft, e = d.errors;
-  titleEl.textContent = d.id ? "Edycja przepisu" : "Nowy przepis";
+  titleEl.textContent = d.id ? "Edycja przepisu" : d.copyOf ? "Kopia przepisu" : "Nowy przepis";
+  navBtn.hidden = false;
   navBtn.textContent = "← Wróć";
   navBtn.onclick = () => goBack("#opcje");
 
   let html = "";
   if (e.summary) html += '<div class="error-box" role="alert">' + esc(e.summary) + "</div>";
+  if (d.copyOf) html += '<p class="info">To kopia – zapisanie doda nowy przepis. Oryginał się nie zmieni.</p>';
   html += '<div class="card">' +
     '<label for="f-name">Nazwa przepisu</label>' +
-    '<input type="text" id="f-name" data-f="name" autocomplete="off" placeholder="np. Solanka do schabu" value="' + esc(d.name) + '" aria-invalid="' + !!e.name + '">' +
-    '<p class="msg">' + esc(e.name || "") + "</p>" +
-    '<label for="f-base">Bazowa masa mięsa</label>' +
-    '<div class="input-row"><input type="text" id="f-base" data-f="baseKg" inputmode="decimal" autocomplete="off" value="' + esc(d.baseKg) + '" aria-invalid="' + !!e.baseKg + '"><span class="unit">kg</span></div>' +
-    '<p class="msg">' + esc(e.baseKg || "") + "</p>" +
-    '<p class="hint">Na tyle mięsa są podane ilości składników poniżej. Zwykle 1 kg.</p></div>';
+    '<input type="text" id="f-name" data-f="name" autocomplete="off" maxlength="' + LIMITS.name + '" placeholder="np. Solanka do schabu" value="' + esc(d.name) + '" aria-invalid="' + !!e.name + '" aria-describedby="f-name-msg">' +
+    '<p class="msg" id="f-name-msg">' + esc(e.name || "") + "</p>" +
+    '<label for="f-base">Bazowa masa mięsa (kg)</label>' +
+    '<div class="input-row"><input type="text" id="f-base" data-f="baseKg" inputmode="decimal" autocomplete="off" value="' + esc(d.baseKg) + '" aria-invalid="' + !!e.baseKg + '" aria-describedby="f-base-msg f-base-hint"><span class="unit" aria-hidden="true">kg</span></div>' +
+    '<p class="msg" id="f-base-msg">' + esc(e.baseKg || "") + "</p>" +
+    '<p class="hint" id="f-base-hint">Na tyle mięsa są podane ilości składników poniżej. Zwykle 1 kg.</p></div>';
 
-  html += "<h2>Składniki</h2>";
+  html += '<h2 id="ings-title">Składniki</h2>';
   if (e.list) html += '<p class="msg" style="margin-bottom:10px">' + esc(e.list) + "</p>";
 
+  const last = d.ingredients.length - 1;
   d.ingredients.forEach((ing, i) => {
-    const ie = (e.ings && e.ings[i]) || {};
+    const ie = (e.ings && e.ings[ing.key]) || {};
     const pid = "ing-" + ing.key;
+    const nr = i + 1;
     let opts = '<option value=""' + (ing.preset === "" ? " selected" : "") + ">– wybierz składnik –</option>";
     for (const p of PRESETS) opts += '<option value="' + esc(p.name) + '"' + (ing.preset === p.name ? " selected" : "") + ">" + esc(p.name) + "</option>";
     opts += '<option value="' + CUSTOM + '"' + (ing.preset === CUSTOM ? " selected" : "") + ">✎ Własny składnik…</option>";
     let units = "";
     for (const [k, u] of Object.entries(UNITS)) units += '<option value="' + k + '"' + (ing.unit === k ? " selected" : "") + ">" + u.label + "</option>";
 
-    html += '<div class="card ing-card">' +
-      '<div class="ing-head"><strong>Składnik ' + (i + 1) + "</strong>" +
-      '<button type="button" class="danger" data-remove="' + i + '">Usuń</button></div>' +
+    html += '<div class="card ing-card" role="group" aria-labelledby="' + pid + '-h">' +
+      '<div class="ing-head"><strong id="' + pid + '-h">Składnik ' + nr + "</strong><div class=\"ing-tools\">" +
+      '<button type="button" class="move" data-move="' + i + '" data-dir="-1" aria-label="Przesuń składnik ' + nr + ' wyżej"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
+      '<button type="button" class="move" data-move="' + i + '" data-dir="1" aria-label="Przesuń składnik ' + nr + ' niżej"' + (i === last ? " disabled" : "") + ">↓</button>" +
+      '<button type="button" class="danger" data-remove="' + i + '" aria-label="Usuń składnik ' + nr + '">Usuń</button></div></div>' +
       '<label for="' + pid + '-p">Składnik</label>' +
-      '<select id="' + pid + '-p" data-i="' + i + '" data-f="preset" aria-invalid="' + !!ie.preset + '">' + opts + "</select>" +
-      '<p class="msg">' + esc(ie.preset || "") + "</p>";
+      '<select id="' + pid + '-p" data-i="' + i + '" data-f="preset" aria-invalid="' + !!ie.preset + '" aria-describedby="' + pid + '-p-msg">' + opts + "</select>" +
+      '<p class="msg" id="' + pid + '-p-msg">' + esc(ie.preset || "") + "</p>";
     if (ing.preset === CUSTOM) {
       html += '<label for="' + pid + '-n">Nazwa własnego składnika</label>' +
-        '<input type="text" id="' + pid + '-n" data-i="' + i + '" data-f="name" autocomplete="off" placeholder="np. Imbir" value="' + esc(ing.name) + '" aria-invalid="' + !!ie.name + '">' +
-        '<p class="msg">' + esc(ie.name || "") + "</p>";
+        '<input type="text" id="' + pid + '-n" data-i="' + i + '" data-f="name" autocomplete="off" maxlength="' + LIMITS.name + '" placeholder="np. Imbir" value="' + esc(ing.name) + '" aria-invalid="' + !!ie.name + '" aria-describedby="' + pid + '-n-msg">' +
+        '<p class="msg" id="' + pid + '-n-msg">' + esc(ie.name || "") + "</p>";
     }
     html += '<div class="two-col"><div><label for="' + pid + '-a">Ilość</label>' +
-      '<input type="text" id="' + pid + '-a" data-i="' + i + '" data-f="amount" inputmode="decimal" autocomplete="off" placeholder="np. 30" value="' + esc(ing.amount) + '" aria-invalid="' + !!ie.amount + '"></div>' +
+      '<input type="text" id="' + pid + '-a" data-i="' + i + '" data-f="amount" inputmode="decimal" autocomplete="off" placeholder="np. 30" value="' + esc(ing.amount) + '" aria-invalid="' + !!ie.amount + '" aria-describedby="' + pid + '-a-msg"></div>' +
       '<div><label for="' + pid + '-u">Jednostka</label>' +
       '<select id="' + pid + '-u" data-i="' + i + '" data-f="unit">' + units + "</select></div></div>" +
-      '<p class="msg">' + esc(ie.amount || "") + "</p>" +
+      '<p class="msg" id="' + pid + '-a-msg">' + esc(ie.amount || "") + "</p>" +
       '<label for="' + pid + '-o">Uwaga do składnika (opcjonalnie)</label>' +
-      '<input type="text" id="' + pid + '-o" data-i="' + i + '" data-f="note" autocomplete="off" maxlength="200" placeholder="np. w oryginale: „kilka”" value="' + esc(ing.note) + '">';
+      '<input type="text" id="' + pid + '-o" data-i="' + i + '" data-f="note" autocomplete="off" maxlength="' + LIMITS.note + '" placeholder="np. w oryginale: „kilka”" value="' + esc(ing.note) + '">';
     if (isSpoon(ing.unit)) {
-      html += '<label for="' + pid + '-g">Waga 1 łyżeczki</label>' +
-        '<div class="input-row"><input type="text" id="' + pid + '-g" data-i="' + i + '" data-f="gPerTsp" inputmode="decimal" autocomplete="off" value="' + esc(ing.gPerTsp) + '" aria-invalid="' + !!ie.gPerTsp + '"><span class="unit">g</span></div>' +
-        '<p class="msg">' + esc(ie.gPerTsp || "") + "</p>" +
-        '<p class="hint">Przybliżenie – służy tylko do pokazania szacowanej wagi obok łyżeczek. Możesz je zmienić.</p>';
+      html += '<label for="' + pid + '-g">Waga 1 łyżeczki (g)</label>' +
+        '<div class="input-row"><input type="text" id="' + pid + '-g" data-i="' + i + '" data-f="gPerTsp" inputmode="decimal" autocomplete="off" value="' + esc(ing.gPerTsp) + '" aria-invalid="' + !!ie.gPerTsp + '" aria-describedby="' + pid + '-g-msg ' + pid + '-g-hint"><span class="unit" aria-hidden="true">g</span></div>' +
+        '<p class="msg" id="' + pid + '-g-msg">' + esc(ie.gPerTsp || "") + "</p>" +
+        '<p class="hint" id="' + pid + '-g-hint">Przybliżenie – służy tylko do pokazania szacowanej wagi obok łyżeczek. Możesz je zmienić.</p>';
     }
     html += "</div>";
   });
@@ -750,8 +1347,8 @@ function renderEditor() {
   html += '<button type="button" class="block" id="add-ing">+ Dodaj składnik</button>';
   html += "<h2>Opis i instrukcja</h2>" +
     '<div class="card"><label for="f-notes">Sposób przygotowania (opcjonalnie)</label>' +
-    '<textarea id="f-notes" data-f="notes" rows="6" maxlength="4000" placeholder="np. Peklować 3 dni w chłodzie, codziennie obrócić. Przed wędzeniem umyć i osuszyć.">' + esc(d.notes) + "</textarea>" +
-    '<p class="hint">Pojawi się pod składnikami na ekranie głównym. Każdy krok możesz wpisać w nowej linii.</p></div>';
+    '<textarea id="f-notes" data-f="notes" rows="6" maxlength="' + LIMITS.notes + '" aria-describedby="f-notes-hint" placeholder="np. Peklować 3 dni w chłodzie, codziennie obrócić. Przed wędzeniem umyć i osuszyć.">' + esc(d.notes) + "</textarea>" +
+    '<p class="hint" id="f-notes-hint">Pojawi się pod składnikami na ekranie głównym. Każdy krok możesz wpisać w nowej linii.</p></div>';
   html += '<div class="actions-bar"><button type="button" id="cancel">Anuluj</button>' +
     '<button type="button" class="primary" id="save">Zapisz przepis</button></div>';
   app.innerHTML = html;
@@ -767,9 +1364,31 @@ function renderEditor() {
   document.getElementById("save").onclick = saveDraft;
   app.querySelectorAll("[data-remove]").forEach(b => {
     b.onclick = () => {
-      d.ingredients.splice(Number(b.dataset.remove), 1);
-      if (d.errors.ings) d.errors = {}; // indeksy się zmieniły – czyścimy komunikaty
+      const i = Number(b.dataset.remove);
+      d.ingredients.splice(i, 1);
       renderEditor();
+      // Fokus na sąsiedni składnik albo na przycisk dodawania.
+      const next = d.ingredients[Math.min(i, d.ingredients.length - 1)];
+      const target = next ? document.getElementById("ing-" + next.key + "-p") : document.getElementById("add-ing");
+      target.focus();
+      announce("Usunięto składnik " + (i + 1) + ".");
+    };
+  });
+  app.querySelectorAll("[data-move]").forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.move), dir = Number(b.dataset.dir), j = i + dir;
+      if (j < 0 || j >= d.ingredients.length) return;
+      const moved = d.ingredients[i];
+      d.ingredients[i] = d.ingredients[j];
+      d.ingredients[j] = moved;
+      renderEditor();
+      // Fokus zostaje na przesuniętym składniku (ta sama strzałka, jeśli jeszcze się da).
+      const btns = app.querySelectorAll('[data-move="' + j + '"]');
+      const same = Array.from(btns).find(x => Number(x.dataset.dir) === dir && !x.disabled);
+      const other = Array.from(btns).find(x => !x.disabled);
+      (same || other || document.getElementById("ing-" + moved.key + "-p")).focus();
+      document.getElementById("ing-" + moved.key + "-h").scrollIntoView({ block: "nearest" });
+      announce("Składnik przeniesiony na pozycję " + (j + 1) + " z " + d.ingredients.length + ".");
     };
   });
 }
@@ -842,7 +1461,7 @@ function saveDraft() {
       const gErr = numberError(g, "wagę 1 łyżeczki");
       if (gErr) ie.gPerTsp = gErr;
     }
-    if (Object.keys(ie).length) { e.ings[i] = ie; bad += Object.keys(ie).length; }
+    if (Object.keys(ie).length) { e.ings[ing.key] = ie; bad += Object.keys(ie).length; }
     else {
       const item = { name: ing.name.trim(), amount: a.value, unit: ing.unit };
       if (ing.note.trim()) item.note = ing.note.trim();
@@ -864,6 +1483,7 @@ function saveDraft() {
   const recipe = { id: d.id || uid(), name, baseKg: base.value, ingredients };
   const existing = state.recipes.find(r => r.id === recipe.id);
   if (existing && existing.builtin) recipe.builtin = existing.builtin; // edytowany wbudowany zostaje wbudowanym
+  if (existing && existing.favorite) recipe.favorite = true;
   const notes = d.notes.trim();
   if (notes) recipe.notes = notes;
   const idx = state.recipes.findIndex(r => r.id === recipe.id);
@@ -994,8 +1614,28 @@ function refreshUpdateUi() {
   });
 }
 
+/* ================== Klawiatura na telefonie ================== */
+// Gdy klawiatura jest otwarta, okno jest wyraźnie niższe niż zwykle. Wtedy dolny pasek
+// przycisków wraca na koniec formularza, a pole z fokusem przewijamy na środek.
+let fullHeight = 0, lastWidth = 0;
+function onViewportChange() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight, w = vv ? vv.width : window.innerWidth;
+  if (Math.abs(w - lastWidth) > 1) { fullHeight = h; lastWidth = w; } // obrót ekranu
+  fullHeight = Math.max(fullHeight, h);
+  const open = h < fullHeight * 0.75;
+  document.body.classList.toggle("kbd-open", open);
+  const a = document.activeElement;
+  if (open && a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.scrollIntoView({ block: "center" });
+}
+(window.visualViewport || window).addEventListener("resize", onViewportChange);
+onViewportChange();
+
 /* ================== Start ================== */
 load();
+if (loadProblem && loadProblem.kind === "nostorage") {
+  setTimeout(() => toast("Zapis na urządzeniu jest niedostępny – przepisy nie zostaną zapamiętane."), 300);
+}
 upd.info = readUpdateStore().info || null;
 route();
 if (hasBridge()) {
