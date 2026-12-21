@@ -90,6 +90,9 @@
   .warn-box { background: #fff4dc; border: 1px solid #c98a1b; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
   .warn-box p { margin: 0 0 6px; }
   a.cite { font-size: .85em; white-space: nowrap; color: var(--accent, #8a4b14); }
+  .test-tag { display: inline-block; font-size: .75rem; font-weight: 800; letter-spacing: .04em; background: #c98a1b; color: #fff; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: middle; }
+  .test-banner { background: #fff4dc; border: 2px dashed #c98a1b; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .test-banner p { margin: 0 0 6px; }
   .calc-warn { background: #fff4dc; border-left: 4px solid #c98a1b; border-radius: 6px; padding: 8px 10px; margin: 10px 0 0; }
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .btn-row button { margin: 0; }
@@ -147,7 +150,7 @@
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .two-col > div { min-width: 0; }
   .photo { margin: 16px 0 0; }
-  .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+  .tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 0 12px; }
   .tools button { margin: 0; padding: 10px 4px; font-size: .95rem; }
   fieldset.seg { border: 0; padding: 0; margin: 0 0 12px; }
   fieldset.seg legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
@@ -1886,6 +1889,7 @@ function load() {
     };
     state.brine = pick(data.brine, ["mass", "salt", "water"]);
     state.cure = pick(data.cure, ["method", "mass", "water", "pekl", "dryPekl", "drySalt", "nitrite"]);
+    state.ferment = pick(data.ferment, ["mass", "pekl", "culture", "sugar", "loss", "nitrite"]);
   }
   // Uzupełnianie danych wbudowanych przepisów zapisanych wcześniej – jednorazowo i tylko
   // gdy pola nie ma (ręcznie usunięte nie wraca): 1 = źródło (wersja 1.7), 2 = twórca i rodzaj (1.8).
@@ -1958,7 +1962,7 @@ function toast(text) {
 }
 
 /* ================== Nawigacja ================== */
-// Ekrany: "#" (główny), "#opcje", "#przepisy", "#nowy", "#edytuj-<id>", "#solanka", "#peklowanie", "#wiedza". Przycisk "wstecz" telefonu działa.
+// Ekrany: "#" (główny), "#opcje", "#przepisy", "#nowy", "#edytuj-<id>", "#solanka", "#peklowanie", "#fermentacja" (TESTOWY), "#wiedza". Przycisk "wstecz" telefonu działa.
 function go(hash) {
   history.pushState({ inApp: true }, "", hash);
   route();
@@ -1984,6 +1988,7 @@ function route() {
   else if (h === "#wiedza") { draft = null; renderKnowledge(); }
   else if (h === "#solanka") { draft = null; renderBrine(); }
   else if (h === "#peklowanie") { draft = null; renderCuring(); }
+  else if (h === "#fermentacja") { draft = null; renderFerment(); }
   else if (h === "#nowy") {
     if (!draft || draft.id !== null || draft.copyOf) draft = newDraft(null);
     renderEditor();
@@ -2243,10 +2248,11 @@ function massError(p) {
 }
 
 // Przyciski do kalkulatorów i kompendium (ekran główny i Opcje).
-const toolsRow = () => '<div class="tools"><button type="button" id="tool-brine">🧂 Solanka</button><button type="button" id="tool-cure">🥩 Peklowanie</button><button type="button" id="tool-kb">📖 Kompendium</button></div>';
+const toolsRow = () => '<div class="tools"><button type="button" id="tool-brine">🧂 Solanka</button><button type="button" id="tool-cure">🥩 Peklowanie</button><button type="button" id="tool-ferm" class="test-tool">🧪 Fermentacja <span class="test-tag">TEST</span></button><button type="button" id="tool-kb">📖 Kompendium</button></div>';
 function bindTools() {
   document.getElementById("tool-brine").onclick = () => go("#solanka");
   document.getElementById("tool-cure").onclick = () => go("#peklowanie");
+  document.getElementById("tool-ferm").onclick = () => go("#fermentacja");
   document.getElementById("tool-kb").onclick = () => go("#wiedza");
 }
 
@@ -2272,7 +2278,9 @@ const RANGE = {
   brineWater: [0.5, 2.5], // l/kg
   wetPekl: [70, 120],     // g/l – IBPRS 70, Tradismak 80–105, producenci/Sanok 100, janwedzi 115–120
   wetWater: [0.4, 1],     // l/kg
-  dryPekl: [1.5, 2.5]     // % masy – IBPRS: ok. 2%, szynka 1,5–2,5%, próba 1,6%
+  dryPekl: [1.5, 2.5],    // % masy – IBPRS: ok. 2%, szynka 1,5–2,5%, próba 1,6%
+  fermPekl: [1.6, 3],     // % farszu – IBPRS 2025 1,6%; UP Lublin 2011: 3% do chudego mięsa
+  fermSugar: [1, 6]       // g/kg – Browin 1,2; IBPRS 2025 5; UP Lublin 2011 6
 };
 
 // Specyfikacje pól: komunikat dla pustego pola, maksimum i jego komunikat, czy zero jest dozwolone.
@@ -2284,7 +2292,11 @@ const FIELD = {
   wetWater: { empty: "Wpisz ilość wody na 1 kg, np. 0,5.", max: 5, maxMsg: "To za dużo – podaj najwyżej 5 l na 1 kg." },
   dryPekl:  { empty: "Wpisz, ile procent peklosoli, np. 1,6.", max: 10, maxMsg: "To za dużo – podaj najwyżej 10%." },
   drySalt:  { empty: "Wpisz 0, jeśli nie dodajesz zwykłej soli.", zeroOk: true, max: 10, maxMsg: "To za dużo – podaj najwyżej 10%." },
-  nitrite:  { empty: "Wpisz zawartość azotynu z opakowania, np. 0,6.", max: 1, maxMsg: "Peklosól ma zwykle 0,5–0,6% azotynu – sprawdź opakowanie (najwyżej 1%)." }
+  nitrite:  { empty: "Wpisz zawartość azotynu z opakowania, np. 0,6.", max: 1, maxMsg: "Peklosól ma zwykle 0,5–0,6% azotynu – sprawdź opakowanie (najwyżej 1%)." },
+  fermPekl: { empty: "Wpisz, ile procent peklosoli, np. 2,5.", max: 10, maxMsg: "To za dużo – podaj najwyżej 10%." },
+  culture:  { empty: "Wpisz dawkę z opakowania kultury, np. 0,2 (0 = bez kultury).", zeroOk: true, max: 10, maxMsg: "To za dużo – dawki kultur to ułamki grama na 1 kg." },
+  sugar:    { empty: "Wpisz ilość cukru na 1 kg, np. 5 (0 = bez cukru).", zeroOk: true, max: 30, maxMsg: "To za dużo – podaj najwyżej 30 g na 1 kg." },
+  loss:     { empty: "Wpisz docelowy ubytek masy, np. 30.", max: 70, maxMsg: "To za dużo – podaj najwyżej 70%." }
 };
 
 // Tekst z pola -> { value } albo { error: "komunikat" } według specyfikacji pola.
@@ -2326,6 +2338,16 @@ function cureDryCalc(mass, peklPct, saltPct, nitritePct) {
     nano2PerKg, no2PerKg, overAddedLimit: Math.round(no2PerKg) > NITRITE_ADDED_LIMIT }; // porównujemy pełne mg, jak na ekranie
 }
 
+// Kiełbasa surowa fermentowana (kalkulator TESTOWY). Wejście: masa farszu [kg], peklosól [% masy farszu],
+// kultura [g/kg], cukier – glukoza/dekstroza [g/kg], docelowy ubytek masy [%], azotyn w peklosoli [%].
+// Docelowa masa = masa × (1 − ubytek); sól w gotowym wyrobie ≈ peklosól% ÷ (1 − ubytek) (sól nie odparowuje).
+function fermentCalc(mass, peklPct, culturePerKg, sugarPerKg, lossPct, nitritePct) {
+  const d = cureDryCalc(mass, peklPct, 0, nitritePct);
+  const keep = 1 - lossPct / 100;
+  return { peklG: d.peklG, peklPerKg: d.peklPerKg, cultureG: mass * culturePerKg, sugarG: mass * sugarPerKg,
+    targetKg: mass * keep, saltFinalPct: peklPct / keep, nano2PerKg: d.nano2PerKg, no2PerKg: d.no2PerKg, overAddedLimit: d.overAddedLimit };
+}
+
 // Liczba płaskich łyżek soli, zaokrąglona do ¼ (do pokazania obok gramów; sól najlepiej ważyć).
 const saltSpoons = g => Math.round(g / SPOON_SALT_G * 4) / 4;
 // @@CALC-END
@@ -2351,6 +2373,15 @@ const SRC = {
   janwedzi: { short: "janwedzi.pl", org: "janwedzi.pl (blog domowego masarza)", title: "Wędzonki – przepisy", url: "https://janwedzi.pl/wedzonki-przepisy/" },
   tradismak: { short: "Tradismak", org: "blog.tradismak.pl (blog)", title: "Domowe wędliny – wędzonki", url: "https://blog.tradismak.pl/domowe-wedliny/wedzonki" },
   browin: { short: "Browin", org: "browin.pl (polski producent sprzętu do wędzenia)", title: "Przepiśnik – dania wędzone", url: "https://browin.pl/blog/top-5-przepisow-na-dania-wedzone" },
+  wojciak2011: { short: "UP Lublin 2011", org: "K. Wójciak, Z. Dolatowski (Uniwersytet Przyrodniczy w Lublinie), D. Kołożyn-Krajewska (SGGW); „Postępy Nauki i Technologii Przemysłu Rolno-Spożywczego” 2011, t. 66 nr 1 (IBPRS)",
+    title: "Wpływ probiotyku (Lactobacillus casei LOCK 0900) na właściwości kiełbasy surowo dojrzewającej",
+    url: "https://www.ibprs.pl/wp-content/uploads/2018/08/PNiTPRS-2011-rozdzia-viii.pdf" },
+  hac2009: { short: "SGGW 2009", org: "E. Hać-Szymańczuk, J. Roman (Wydział Nauk o Żywności SGGW), artykuł przeglądowy, 2009",
+    title: "Charakterystyka drobnoustrojów wchodzących w skład kultur starterowych i ich wykorzystanie w przetwórstwie mięsa",
+    url: "https://yadda.icm.edu.pl/baztech/element/bwmeta1.element.baztech-article-BPL2-0016-0026/c/PTPS_2_2009_Hac-Szymanczuk.pdf" },
+  browinKultury: { short: "Browin – kultury", org: "browin.pl – karta produktu 410016 (producent kultury)",
+    title: "Kultury bakterii do kiełbas dojrzewających, 2 g",
+    url: "https://browin.pl/sklep/produkt/410016/kultury-bakterii-do-kielbas-dojrzewajacych-2-g" },
   we: { short: "wedzarnia-elektryczna.pl", org: "wedzarnia-elektryczna.pl (sklep i blog)", title: "Blog – przepisy", url: "https://wedzarnia-elektryczna.pl/blog/przepisy/" }
 };
 // Odnośnik do źródła przy konkretnym twierdzeniu, np. „… 70 g/l [IBPRS 2025]”.
@@ -2595,6 +2626,101 @@ function renderCuring() {
   bindPresets("c-dpreset", "c-dpekl", update);
   document.getElementById("c-reset").onclick = () => {
     for (const [id, k] of [["c-mass", "mass"], ["c-pekl", "pekl"], ["c-water", "water"], ["c-dpekl", "dryPekl"], ["c-dsalt", "drySalt"], ["c-nitr", "nitrite"]]) document.getElementById(id).value = CURE_DEFAULTS[k];
+    update();
+    toast("Przywrócono wartości domyślne.");
+  };
+  update();
+}
+
+/* ---------- Fermentacja – kiełbasa surowa dojrzewająca (TESTOWE) ---------- */
+// Kalkulator testowy: liczby są ze źródeł (cite), ale autor aplikacji ich jeszcze nie sprawdził w praktyce.
+const FERM_DEFAULTS = { mass: "1", pekl: "2,5", culture: "0,2", sugar: "5", loss: "30", nitrite: "0,6" };
+const FERM_PEKL_PRESETS = [
+  { v: 1.6, label: "1,6% – IBPRS 2025, wędzonki surowo dojrzewające" },
+  { v: 2.1, label: "2,1% – UP Lublin 2011: 3% do chudego mięsa, przy 30% słoniny" },
+  { v: 2.5, label: "2,5% – założenie między źródłami (domyślnie)" },
+  { v: 3, label: "3% – UP Lublin 2011, liczone na samo chude mięso" }
+];
+const FERM_SUGAR_PRESETS = [
+  { v: 1.2, label: "1,2 g/kg – Browin, chorizo (cukier)" },
+  { v: 5, label: "5 g/kg – IBPRS 2025, glukoza (domyślnie)" },
+  { v: 6, label: "6 g/kg – UP Lublin 2011, glukoza 0,6%" }
+];
+
+function renderFerment() {
+  calcHeader("Fermentacja – TEST");
+  const f = Object.assign({}, FERM_DEFAULTS, state.ferment || {});
+  app.innerHTML =
+    '<div class="test-banner" role="note"><p><strong>🧪 TESTOWE – nie zweryfikowane przez autora aplikacji.</strong></p>' +
+    '<p style="margin:0">Liczby pochodzą z polskich źródeł podanych przy każdej wartości, ale nikt jeszcze nie sprawdził ich w praktyce w tej aplikacji. Traktuj wynik jako notatkę do porównania z przepisem i z opakowaniem kultury.</p></div>' +
+    '<p class="info">Kiełbasa <strong>surowa fermentowana / dojrzewająca</strong> (typu salami): farsz z peklosolą, cukrem i kulturą bakterii, potem dojrzewanie i suszenie. ' +
+    "Kalkulator liczy ilości i docelową masę po suszeniu; <strong>nie</strong> mierzy pH ani aktywności wody i nie wyznacza czasu.</p>" +
+    '<p class="calc-warn" role="note">⚠ Wędlina dojrzewająca – nie jest parzona ani pieczona. Najważniejsze są pochodzenie mięsa, jego świeżość i higiena pracy; jeśli nie masz pewności co do pochodzenia mięsa, nie podejmuj się tego wyrobu (wieprzowina musi być przebadana na włośnie – sklepowa jest). Trwałość dają sól z azotynem, zakwaszenie przez bakterie i obniżenie zawartości wody.</p>' +
+    '<div class="card" style="margin-top:14px">' + calcField("f-mass", "Masa farszu (mięso + słonina) (kg)", "kg", f.mass) + "</div>" +
+    '<h2>Założenia (możesz zmienić)</h2><div class="card">' +
+    calcField("f-pekl", "Peklosól – % masy farszu", "%", f.pekl, "Procent liczony względem <strong>masy farszu</strong> (2,5% = 25 g na 1 kg). Źródła: 1,6% w wędzonkach surowo dojrzewających " + cite("ibprs2025") + "; 3% mieszanki peklującej do chudego mięsa w kiełbasie z 30% słoniny, czyli ok. 2,1% całego farszu " + cite("wojciak2011") + ". 2,5% to moje założenie pomiędzy nimi, nie wartość z jednego źródła.") +
+    presetSelect("f-ppreset", "Proporcje z polskich źródeł", FERM_PEKL_PRESETS) +
+    calcField("f-nitr", "Azotyn sodu w peklosoli (%)", "%", f.nitrite, "Z opakowania – zwykle 0,5–0,6% " + cite("ibprsPrzewodnik") + ".") +
+    calcField("f-cult", "Kultura bakterii na 1 kg (g)", "g/kg", f.culture, "<strong>Dawka z opakowania Twojej kultury</strong> – różne kultury mają różne dawki. Browin: fiolka 2 g na 10 kg mięsa = 0,2 g/kg; skład S. carnosus, S. xylosus, L. curvatus, L. sakei " + cite("browinKultury") + ". Wpisz 0 przy fermentacji bez kultury.") +
+    calcField("f-sugar", "Cukier (glukoza = dekstroza) na 1 kg (g)", "g/kg", f.sugar, "Pożywka dla bakterii mlekowych – z cukru powstaje kwas mlekowy, który obniża pH " + cite("hac2009") + ". Źródła: glukoza 5 g/kg " + cite("ibprs2025") + ", glukoza 0,6% (6 g/kg) " + cite("wojciak2011") + ", cukier 1,2 g/kg w chorizo z kulturą " + cite("browinKultury") + ". Dekstroza to handlowa nazwa glukozy.") +
+    presetSelect("f-spreset", "Cukier – z polskich źródeł", FERM_SUGAR_PRESETS) +
+    calcField("f-loss", "Docelowy ubytek masy (%)", "%", f.loss, "Ile masy ma ubyć przez dojrzewanie i suszenie. W badaniu UP Lublin ok. 30% po 3 tygodniach " + cite("wojciak2011") + ". Waż kiełbasę na początku i w trakcie – to jedyna miara, jaką masz w domu bez pH-metru.") +
+    '<button type="button" class="block" id="f-reset">Przywróć wartości domyślne</button></div>' +
+    '<h2 id="f-res-title">Wynik</h2><div class="card" id="f-results" aria-live="polite"></div>' +
+    '<div class="card"><h2 style="margin-top:0">Przebieg w źródłach – różnią się</h2><ul class="src-list">' +
+    "<li>Browin (chorizo z kulturą): obsuszanie ok. 2 dni do 22°C – aktywacja bakterii; wędzenie 30–35°C przez 3 h; znów 2 dni do 22°C; potem min. 6 dni w ok. 7°C i ok. 85% wilgotności (albo próżniowo w lodówce); razem ok. 10 dni " + cite("browinKultury") + ".</li>" +
+    "<li>UP Lublin: mięso peklowane 72 h w 2–4°C, dojrzewanie 3 tygodnie w 21–24°C i 70–75% wilgotności, potem zimny dym; końcowe pH 5,58–5,68, aktywność wody ok. 0,82–0,83 " + cite("wojciak2011") + ".</li>" +
+    "<li>IBPRS (wędzonki surowo dojrzewające, nie kiełbasy): 42 dni w 15–17°C i 70–85% wilgotności " + cite("ibprs2025") + ".</li>" +
+    "<li>Kiełbasy surowe o pH powyżej 5,6–5,8 (tradycyjne salami) potrzebują dużo dłuższego dojrzewania, czasem kilku miesięcy, niż te o pH poniżej 5,3 " + cite("hac2009") + ".</li></ul></div>" +
+    '<div class="card warn-box"><p style="margin-top:0"><strong>⚠ Czego kalkulator nie potwierdza:</strong></p><ul class="src-list">' +
+    "<li>Nie mierzy pH ani aktywności wody – o tym, czy fermentacja zaszła, mówi pH, a nie przeliczenie gramów.</li>" +
+    "<li>Ubytek masy to przybliżenie wysuszenia; przy zbyt szybkim suszeniu skórka twardnieje, a środek zostaje wilgotny.</li>" +
+    "<li>Dawka kultury z innego produktu niż Twój może być inna – liczy się opakowanie.</li></ul></div>" +
+    '<details class="card sources"><summary>Źródła i założenia</summary>' +
+    "<p><strong>Wzór:</strong> peklosól [g] = masa [kg] × % × 10; kultura [g] = masa × g/kg; cukier [g] = masa × g/kg; masa docelowa = masa × (1 − ubytek%). Sól w gotowym wyrobie ≈ peklosól% ÷ (1 − ubytek%), bo woda odparowuje, a sól zostaje. Azotyn dodany liczony jak w kalkulatorze peklowania na sucho " + cite("eu2108") + ".</p>" +
+    "<p><strong>Wszystkie liczby są z polskich źródeł</strong> (instytut, uczelnie, polski producent kultur). Polskie źródła rzadko podają docelowe pH i dawki dekstrozy dla domowej produkcji – dlatego wartości domyślne są punktem wyjścia, a dawkę kultury bierz zawsze z opakowania.</p>" +
+    '<ul class="src-list">' +
+    srcLink("wojciak2011", "Kiełbasa surowo dojrzewająca: 70% peklowanej szynki + 30% słoniny; 3% mieszanki peklującej, 72 h w 2–4°C; glukoza lub laktoza 0,6%; dojrzewanie 3 tygodnie w 21–24°C i 70–75%; ok. 30% ubytku wody; pH 5,58–5,68; aktywność wody ok. 0,82.") +
+    srcLink("ibprs2025", "Wędzonki surowo dojrzewające: peklosól 1,6% (lub 0,8% peklosoli + 0,8% soli), glukoza 5 g/kg, dojrzewanie 42 dni w 15–17°C i 70–85% wilgotności.") +
+    srcLink("hac2009", "Bakterie mlekowe fermentują cukry do kwasu mlekowego; startery najczęściej z Lactobacillus i Staphylococcus/Micrococcus; pH powyżej 5,6–5,8 – dojrzewanie nawet kilka miesięcy, pH poniżej 5,3 – krócej.") +
+    srcLink("browinKultury", "Fiolka 2 g na 10 kg mięsa; S. carnosus, S. xylosus, L. curvatus, L. sakei; przepis na 5 kg chorizo: 75 g soli, 6 g cukru, 1 g kultury; przebieg ok. 10 dni.") +
+    srcLink("eu2108", "Najwyższy dodatek azotynów w zakładach: 80 mg/kg jako NO₂⁻.") +
+    "</ul></details>";
+
+  const ids = [["f-mass", "mass"], ["f-pekl", "pekl"], ["f-nitr", "nitrite"], ["f-cult", "culture"], ["f-sugar", "sugar"], ["f-loss", "loss"]];
+  const update = () => {
+    const mass = calcCheck("f-mass", FIELD.mass);
+    const pekl = calcCheck("f-pekl", FIELD.fermPekl);
+    const nitr = calcCheck("f-nitr", FIELD.nitrite);
+    const cult = calcCheck("f-cult", FIELD.culture);
+    const sugar = calcCheck("f-sugar", FIELD.sugar);
+    const loss = calcCheck("f-loss", FIELD.loss);
+    state.ferment = {};
+    for (const [id, k] of ids) state.ferment[k] = document.getElementById(id).value;
+    save();
+    const box = document.getElementById("f-results");
+    if ([mass, pekl, nitr, cult, sugar, loss].some(v => v === null)) { box.innerHTML = '<p class="empty">Popraw zaznaczone pola, aby zobaczyć wynik.</p>'; return; }
+    const r = fermentCalc(mass, pekl, cult, sugar, loss, nitr);
+    box.innerHTML = '<p class="info"><span class="test-tag" style="margin-left:0">TEST</span> Na <strong>' + numFmt(mass, 3) + " kg</strong> farszu.</p>" +
+      '<ul class="results-list" aria-labelledby="f-res-title">' +
+      calcRow("Peklosól", numFmt(r.peklPerKg, 1) + " g na 1 kg farszu", gramsText(r.peklG), spoonsText(r.peklG) + " – lepiej zważyć") +
+      calcRow("Kultura bakterii", numFmt(cult, 2) + " g na 1 kg", cult ? numFmt(r.cultureG, 2) + " g" : "bez kultury", cult ? "według dawki z opakowania" : "fermentacja na bakteriach z mięsa") +
+      calcRow("Cukier (glukoza / dekstroza)", numFmt(sugar, 1) + " g na 1 kg", gramsText(r.sugarG), "") +
+      calcRow("Masa docelowa po suszeniu", numFmt(loss, 0) + "% ubytku", numFmt(r.targetKg, 3) + " kg", "waż w trakcie dojrzewania") +
+      "</ul>" +
+      (outOfRange(pekl, "fermPekl") ? warnNote("Poza zakresem z polskich źródeł (1,6–3% masy). Sprawdź, czy to zamierzone.") : "") +
+      (outOfRange(sugar, "fermSugar") && sugar ? warnNote("Poza zakresem z polskich źródeł (1,2–6 g/kg). Więcej cukru – więcej kwasu i bardziej kwaśny smak.") : "") +
+      (sugar === 0 && cult ? warnNote("Bez cukru bakterie mlekowe mają tylko cukry z mięsa – zakwaszenie będzie słabsze.") : "") +
+      '<p class="hint">Sól w gotowym wyrobie po ' + numFmt(loss, 0) + "% ubytku: ok. " + numFmt(r.saltFinalPct, 1) + "%.</p>" +
+      '<p class="' + (r.overAddedLimit ? "error-box" : "hint") + '">Azotyn dodany z peklosolą (przy ' + numFmt(nitr, 2) + "%): ok. <strong>" + numFmt(r.nano2PerKg, 0) + " mg azotynu sodu</strong> na 1 kg, czyli " + numFmt(r.no2PerKg, 0) + " mg/kg jako NO₂⁻. " +
+      (r.overAddedLimit ? "<strong>To więcej niż 80 mg/kg</strong> – najwyższy dodatek dozwolony w zakładach mięsnych " + cite("eu2108") + "." : "Najwyższy dodatek dozwolony w zakładach mięsnych: 80 mg/kg " + cite("eu2108") + ".") + "</p>" +
+      '<p class="hint" style="margin-bottom:0">Wzór: peklosól = ' + numFmt(mass, 3) + " kg × " + numFmt(r.peklPerKg, 1) + " g/kg; masa docelowa = " + numFmt(mass, 3) + " kg × " + numFmt(1 - loss / 100, 2) + ".</p>";
+  };
+  for (const [id] of ids) document.getElementById(id).addEventListener("input", update);
+  bindPresets("f-ppreset", "f-pekl", update);
+  bindPresets("f-spreset", "f-sugar", update);
+  document.getElementById("f-reset").onclick = () => {
+    for (const [id, k] of ids) document.getElementById(id).value = FERM_DEFAULTS[k];
     update();
     toast("Przywrócono wartości domyślne.");
   };

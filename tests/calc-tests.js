@@ -152,6 +152,22 @@
     return /🔗 Przepis u twórcy/.test(sourceButtons(tr)) && sourceButtons(own) === "" && sourceButtons({}) === "";
   });
   t("każdy przepis z YouTube ma kanał twórcy", () => { const bad = BUILTINS.filter(b => /YouTube/.test(b.author || "") && !AUTHOR_PAGES[b.author]).map(b => b.builtin); return !bad.length || bad; });
+  t("fermentacja: 2 kg, 2,5%, 0,2 g/kg, 5 g/kg, 30% ubytku", () => {
+    const r = fermentCalc(2, 2.5, 0.2, 5, 30, 0.6);
+    return near(r.peklG, 50) && near(r.cultureG, 0.4) && near(r.sugarG, 10) && near(r.targetKg, 1.4) && near(r.saltFinalPct, 2.5 / 0.7) && near(r.nano2PerKg, 150) && r.overAddedLimit === true;
+  });
+  t("fermentacja: 1,6% peklosoli z 0,6% azotynu = 96 mg/kg NaNO2", () => { const r = fermentCalc(1, 1.6, 0, 0, 30, 0.6); return near(r.nano2PerKg, 96) && r.cultureG === 0; });
+  t("fermentacja: pola – zero kultury i cukru dozwolone, zero ubytku nie", () =>
+    checkValue("0", FIELD.culture).value === 0 && checkValue("0", FIELD.sugar).value === 0 && !!checkValue("0", FIELD.loss).error && !!checkValue("80", FIELD.loss).error && !!checkValue("", FIELD.fermPekl).error);
+  t("fermentacja: ekran z etykietą TESTOWE i źródłami", () => {
+    renderFerment();
+    const html = document.getElementById("app").innerHTML;
+    const ok = /TESTOWE – nie zweryfikowane przez autora aplikacji/.test(html) && /Wędlina dojrzewająca/.test(html) && html.includes(SRC.wojciak2011.url) && /Masa docelowa po suszeniu/.test(document.getElementById("f-results").innerText);
+    const el = document.getElementById("f-mass"); el.value = "abc"; el.dispatchEvent(new Event("input"));
+    const err = /poprawna liczba/.test(document.getElementById("f-mass-msg").textContent);
+    el.value = "1"; el.dispatchEvent(new Event("input"));
+    return ok && err && /TEST/.test(toolsRow()) && /id="tool-ferm"/.test(toolsRow());
+  });
   t("każdy wbudowany przepis ma twórcę i źródło", () => { const bad = BUILTINS.filter(b => !b.author || !b.source || /link nieznany/.test(b.source)).map(b => b.builtin); return !bad.length || bad; });
   t("notki: bez pouczeń w żadnym przepisie", () => {
     const bad = BUILTINS.filter(b => /nie podawać|bezpieczniej|dla pewności|pełnego bezpieczeństwa|kto woli|nie są dla|nie jest dla/i.test(b.notes)).map(b => b.builtin);
