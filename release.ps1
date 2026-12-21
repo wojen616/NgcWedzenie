@@ -41,7 +41,10 @@ function Invoke-Native([string]$what, [scriptblock]$cmd) {
 Invoke-Native "git add" { git add version.properties }
 Invoke-Native "git commit" { git commit -m "Wersja $Version" }
 Invoke-Native "git push" { git push }
+# Opis przez plik: cudzysłowy w tekście psułyby argumenty w Windows PowerShell 5.1.
+$notesFile = Join-Path $root "build\release-notes.txt"
+[IO.File]::WriteAllText($notesFile, $Notes, (New-Object Text.UTF8Encoding $false))
 Invoke-Native "utworzenie wydania na GitHubie" {
-    gh release create "v$Version" "$root\build\NgcWedzenie.apk" --title "Wersja $Version" --notes $Notes
+    gh release create "v$Version" "$root\build\NgcWedzenie.apk" --title "Wersja $Version" --notes-file $notesFile
 }
 Write-Host "Wydano wersję $Version."
