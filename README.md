@@ -36,8 +36,12 @@ Lista wszystkich wersji: https://github.com/wojen616/NgcWedzenie/releases
 - Filtry na ekranie głównym: według twórcy (np. Tradismak, Browin, Moje przepisy) i rodzaju mięsa (wieprzowina, drób, ryby, wołowina, inne). Twórcę i rodzaj można ustawić też we własnym przepisie.
 - Zdjęcie wyrobu na końcu przepisu. Zdjęcia należą do autorów, więc nie ma ich w pliku APK: aplikacja pobiera je raz ze stron autorów do pamięci telefonu i potem pokazuje bez internetu (Opcje → „Zdjęcia bez internetu”: pobierz brakujące albo usuń zapisane).
 - **Kalkulator solanki** (zwykła solanka: woda + sól, bez peklosoli – głównie ryby). Wpisujesz masę, a aplikacja podaje wodę i sól w gramach, litrach i łyżkach. Sól liczy w gramach na 1 l wody (jak w polskich przepisach), domyślnie 60 g/l i 1 l wody na 1 kg; obie wartości można zmienić albo wybrać proporcję z polskich przepisów (47–100 g/l).
-- **Kalkulator peklowania** (peklosól). Na mokro: woda i peklosól w gramach na 1 l wody, domyślnie 70 g/l i 0,5 l wody na 1 kg (proporcja IBPRS). Do wyboru są też proporcje z innych polskich źródeł (80–120 g/l). Na sucho: peklosól jako % masy mięsa, domyślnie 2%, z opcjonalną domieszką zwykłej soli i wyliczeniem dodanego azotynu w porównaniu z limitem 80 mg/kg (UE 2023/2108).
-- Oba kalkulatory mają sekcję „Źródła i założenia” z linkami do polskich źródeł: IBPRS-PIB (przewodnik 2018 i raport 2025), zpe.gov.pl, publikacja warsztatowa Gminy Sanok, janwedzi.pl, Tradismak, Browin i wedzarnia-elektryczna.pl. Kalkulatory nie wyznaczają czasu ani temperatury peklowania; podają tylko orientacyjne czasy ze źródeł.
+- **Kalkulator peklowania** (peklosól). Na mokro: woda i peklosól w gramach na 1 l wody, domyślnie 70 g/l i 0,5 l wody na 1 kg (proporcja IBPRS). Do wyboru są też proporcje z innych polskich źródeł (80–120 g/l). Na sucho: peklosól jako % masy mięsa, domyślnie 1,6% (próba IBPRS), z opcjonalną domieszką zwykłej soli i wyliczeniem dodanego azotynu w porównaniu z limitem 80 mg/kg (UE 2023/2108).
+- Oba kalkulatory mają sekcję „Źródła i założenia” z linkami do polskich źródeł: IBPRS-PIB (przewodnik 2018 i raport 2025), zpe.gov.pl, publikacja warsztatowa Gminy Sanok, janwedzi.pl, Tradismak, Browin i wedzarnia-elektryczna.pl. Kalkulatory nie wyznaczają czasu ani temperatury peklowania; podają tylko orientacyjne czasy ze źródeł. Przy twierdzeniach są krótkie odnośniki do źródła (np. [IBPRS 2025]), a wartości spoza zakresu ze źródeł dostają ostrzeżenie.
+- Podstawa procentów w kalkulatorach:
+  - zwykła solanka i peklowanie na mokro: gramy na 1 l **wody** (60 g/l = 6% wagi wody); dla porównania wynik pokazuje też % całej solanki, sól ÷ (woda + sól);
+  - peklowanie na sucho: % **masy mięsa** (2% = 20 g na 1 kg);
+  - na mokro „g peklosoli na 1 kg mięsa” to ilość w zalewie, nie ilość, którą wchłonie mięso.
 - **Kompendium wiedzy o wędzeniu**: etapy, proporcje solanki peklującej, tabela parametrów według rodzaju wyrobu, drewno, ryby i sery, zasady bezpieczeństwa. To opracowanie własne na podstawie janwedzi.pl, wbudowane w aplikację.
 - Opcja „Nie wygaszaj ekranu przy otwartym przepisie” (Opcje → Ekran, domyślnie włączona). Ekran nie gaśnie, dopóki widać przepis; w Opcjach i po wyjściu z aplikacji gaśnie normalnie.
 - Działa w pełni bez internetu. Internet jest potrzebny tylko do aktualizacji i jednorazowego pobrania zdjęć.
@@ -79,9 +83,20 @@ Klucz do podpisu tworzy się sam przy pierwszym budowaniu, w `%USERPROFILE%\.and
 
 Skrypt podnosi numer wersji, buduje APK, robi commit i push, a potem tworzy wydanie na GitHubie z plikiem APK.
 
+Aktualizator w aplikacji instaluje tylko plik, którego rozmiar i suma SHA-256 zgadzają się z tym, co GitHub podaje dla wydania (pole `digest`). Android dodatkowo przyjmuje tylko APK podpisany tym samym kluczem.
+
+## Testy
+
+```powershell
+.\tests\run-tests.ps1
+```
+
+Testy obliczeń kalkulatorów, sprawdzania przepisów i importu (`tests/calc-tests.js`). Skrypt wkleja je do kopii `app/index.html` i uruchamia w Edge albo Chrome bez okna – Node nie jest potrzebny. Kod wyjścia 0 oznacza, że wszystkie testy przeszły.
+
 ## Struktura
 
 - `app/index.html` – cała aplikacja (HTML, CSS, JavaScript)
 - `android/` – powłoka Androida (WebView), manifest, ikona
 - `build.ps1`, `release.ps1` – budowanie i wydawanie
+- `tests/` – testy regresyjne
 - `version.properties` – numer wersji

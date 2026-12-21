@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: to samo dla kopii w chmurze i przenoszenia na nowy telefon. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="zdjecia/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="zdjecia/" />
+    </device-transfer>
+</data-extraction-rules>

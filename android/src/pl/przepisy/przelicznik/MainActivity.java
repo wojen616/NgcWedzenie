@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
     // Adres pobierania ustala wyłącznie Java (na podstawie odpowiedzi GitHuba), nie strona.
     private volatile String updateUrl;
     private volatile long updateSize;
+    private volatile String updateSha256;   // z pola "digest" w API GitHuba (sha256:…), może być null
+    private volatile String installToken;   // jednorazowy znacznik naszego wyniku instalacji
     private volatile boolean busy;
 
     @Override
@@ -76,7 +78,8 @@ public class MainActivity extends Activity {
                 // przepisu (http/https) otwiera się w zwykłej przeglądarce telefonu.
                 Uri url = request.getUrl();
                 String scheme = url.getScheme();
-                if ("file".equals(scheme)) return false;
+                // Tylko strony z zasobów aplikacji – nie inne pliki z telefonu.
+                if ("file".equals(scheme)) return !url.toString().startsWith("file:///android_asset/");
                 if (("https".equals(scheme) || "http".equals(scheme)) && request.hasGesture()) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, url));
@@ -381,7 +384,7 @@ public class MainActivity extends Activity {
         c.disconnect();
 
         String latest = rel.optString("tag_name", "").replaceFirst("^[vV]", "");
-        String url = null;
+        String url = null, sha = null;
         long size = 0;
         JSONArray assets = rel.optJSONArray("assets");
         if (assets != null) {
@@ -391,6 +394,8 @@ public class MainActivity extends Activity {
                 if (APK_NAME.equals(a.optString("name")) && u.startsWith(DOWNLOAD_PREFIX)) {
                     url = u;
                     size = a.optLong("size", 0);
+                    String d = a.optString("digest", "");
+                    sha = d.matches("(?i)sha256:[0-9a-f]{64}") ? d.substring(7).toLowerCase(java.util.Locale.ROOT) : null;
                 }
             }
         }
@@ -398,6 +403,7 @@ public class MainActivity extends Activity {
         boolean available = url != null && compareVersions(latest, current) > 0;
         updateUrl = available ? url : null;
         updateSize = available ? size : 0;
+        updateSha256 = available ? sha : null;
 
         JSONObject out = new JSONObject();
         out.put("latest", latest);
@@ -436,7 +442,8 @@ public class MainActivity extends Activity {
         int sessionId = -1;
         try {
             if (updateUrl == null) checkSync(); // np. pasek z poprzedniego uruchomienia
-            String url = updateUrl;
+            String url = updateUrl, expectedSha = updateSha256;
+            long expectedSize = updateSize;
             if (url == null) {
                 busy = false;
                 callJs("onUpdateError", "Nie ma nowszej wersji do zainstalowania.");
@@ -458,12 +465,15 @@ public class MainActivity extends Activity {
             try (PackageInstaller.Session session = installer.openSession(sessionId)) {
                 try (InputStream in = c.getInputStream();
                      OutputStream out = session.openWrite(APK_NAME, 0, total > 0 ? total : -1)) {
+                    MessageDigest md = MessageDigest.getInstance("SHA-256");
                     byte[] buf = new byte[64 * 1024];
                     long done = 0;
                     int n, lastPct = -1;
                     while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
                         done += n;
+                        if (expectedSize > 0 && done > expectedSize) throw new BadUpdateException();
+                        md.update(buf, 0, n);
+                        out.write(buf, 0, n);
                         if (total > 0) {
                             int pct = (int) Math.min(100, done * 100 / total);
                             if (pct != lastPct) {
@@ -472,11 +482,17 @@ public class MainActivity extends Activity {
                             }
                         }
                     }
+                    // Plik musi być dokładnie tym z wydania: zgodny rozmiar i skrót SHA-256 z GitHuba.
+                    // (Android dodatkowo sprawdza, czy APK jest podpisany tym samym kluczem.)
+                    if (expectedSize > 0 && done != expectedSize) throw new BadUpdateException();
+                    if (expectedSha != null && !expectedSha.equals(toHex(md.digest()))) throw new BadUpdateException();
                     session.fsync(out);
                 }
                 c.disconnect();
 
-                Intent status = new Intent(this, MainActivity.class).setAction(ACTION_INSTALL_STATUS);
+                installToken = java.util.UUID.randomUUID().toString();
+                Intent status = new Intent(this, MainActivity.class).setAction(ACTION_INSTALL_STATUS)
+                    .putExtra("token", installToken);
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT
                     | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
                 PendingIntent pending = PendingIntent.getActivity(this, 0, status, flags);
@@ -489,14 +505,29 @@ public class MainActivity extends Activity {
                 try { installer.abandonSession(sessionId); } catch (Exception ignored) { }
             }
             busy = false;
-            callJs("onUpdateError", "Nie udało się pobrać aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.");
+            callJs("onUpdateError", e instanceof BadUpdateException
+                ? "Pobrany plik nie zgadza się z wydaniem na GitHubie (rozmiar lub suma kontrolna) – nie został zainstalowany. Spróbuj ponownie."
+                : "Nie udało się pobrać aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.");
         }
+    }
+
+    /** Pobrany plik różni się od opisanego w wydaniu. */
+    private static final class BadUpdateException extends IOException { }
+
+    private static String toHex(byte[] b) {
+        StringBuilder sb = new StringBuilder(b.length * 2);
+        for (byte x : b) sb.append(String.format(java.util.Locale.ROOT, "%02x", x));
+        return sb.toString();
     }
 
     // Wynik instalacji przychodzi z systemu jako Intent do tej aktywności.
     @SuppressWarnings("deprecation")
     private void handleInstallStatus(Intent intent) {
         if (intent == null || !ACTION_INSTALL_STATUS.equals(intent.getAction())) return;
+        // Aktywność jest eksportowana (ikona w launcherze), więc inna aplikacja mogłaby podesłać
+        // taki Intent z własnym EXTRA_INTENT. Przyjmujemy tylko wynik naszej sesji instalacji.
+        String token = intent.getStringExtra("token");
+        if (token == null || !token.equals(installToken)) { setIntent(new Intent()); return; }
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
@@ -504,9 +535,11 @@ public class MainActivity extends Activity {
             callJs("onUpdateStatus", "Potwierdź instalację w oknie systemu.");
         } else if (status == PackageInstaller.STATUS_SUCCESS) {
             busy = false;
+            installToken = null;
             callJs("onUpdateStatus", "Zainstalowano nową wersję.");
         } else {
             busy = false;
+            installToken = null;
             callJs("onUpdateError", status == PackageInstaller.STATUS_FAILURE_ABORTED
                 ? "Instalacja została anulowana."
                 : "Instalacja nie powiodła się. Spróbuj ponownie albo pobierz plik z GitHuba.");

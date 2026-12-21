@@ -89,6 +89,8 @@
   button:disabled { opacity: .45; cursor: default; }
   .warn-box { background: #fff4dc; border: 1px solid #c98a1b; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
   .warn-box p { margin: 0 0 6px; }
+  a.cite { font-size: .85em; white-space: nowrap; color: var(--accent, #8a4b14); }
+  .calc-warn { background: #fff4dc; border-left: 4px solid #c98a1b; border-radius: 6px; padding: 8px 10px; margin: 10px 0 0; }
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .btn-row button { margin: 0; }
   .report ul { margin: 4px 0 8px; padding-left: 22px; }
@@ -2219,28 +2221,111 @@ function bindTools() {
 }
 
 /* ================== Kalkulatory: zwykła solanka i peklowanie ================== */
-// Oba liczą w jednostkach używanych w Polsce: gramy, litry, łyżki. Proporcje i ich zakresy
-// pochodzą z polskich źródeł (lista niżej). Kalkulatory liczą tylko ilości – nie czas ani temperaturę.
+// Kalkulatory liczą tylko ILOŚCI (gramy, litry). Nie wyznaczają czasu, temperatury ani bezpieczeństwa
+// gotowego wyrobu. Wszystkie proporcje i zakresy mają w interfejsie odnośniki do źródeł (SRC).
+//
+// Podstawa procentów – trzy różne i nie należy ich mieszać:
+//  • zwykła solanka i peklowanie na mokro: gramy soli na 1 l WODY (= % wagi samej wody, 1 l ≈ 1 kg);
+//    dla porównania pokazujemy też % CAŁEJ solanki: sól / (woda + sól);
+//  • peklowanie na sucho: % MASY MIĘSA (2% = 20 g na 1 kg).
+
+// @@CALC-BEGIN – czyste obliczenia i walidacja (bez DOM); testy: tests\run-tests.ps1
+const NO2_PER_NANO2 = 46.006 / 68.995;  // azotyn sodu -> jon NO2⁻: stosunek mas molowych ≈ 0,667 (rozp. (UE) 2023/2108 podaje zaokrąglone 0,67)
+const NITRITE_ADDED_LIMIT = 80;    // mg/kg NO2⁻, maks. ilość DODANA w produkcji, kat. 08.3.1 i 08.3.2 (bez sterylizowanych), od 9.10.2025
+const NITRITE_RESIDUE_LIMIT = 45;  // mg/kg NO2⁻, maks. POZOSTAŁOŚĆ w gotowym wyrobie, te same kategorie
+const SALT_MAX_G_PER_L = 350;      // ok. nasycenia: 26,2% solanki w 0°C ≈ 355 g na 1 kg wody (IBPRS)
+const SPOON_SALT_G = 18;           // płaska łyżka soli kuchennej ≈ 18 g (łyżeczka ≈ 6 g) – przybliżenie
+
+// Zakres wartości spotykanych w źródłach – poza nim pokazujemy ostrzeżenie (nie błąd).
+const RANGE = {
+  brineSalt: [47, 100],   // g/l – polskie przepisy rybne (Browin 47, Tradismak 70–100, wedzarnia-elektryczna 80)
+  brineWater: [0.5, 2.5], // l/kg
+  wetPekl: [70, 120],     // g/l – IBPRS 70, Tradismak 80–105, producenci/Sanok 100, janwedzi 115–120
+  wetWater: [0.4, 1],     // l/kg
+  dryPekl: [1.5, 2.5]     // % masy – IBPRS: ok. 2%, szynka 1,5–2,5%, próba 1,6%
+};
+
+// Specyfikacje pól: komunikat dla pustego pola, maksimum i jego komunikat, czy zero jest dozwolone.
+const FIELD = {
+  mass:     { empty: "Wpisz masę, np. 2,5.", max: 1000, maxMsg: "To za dużo – podaj najwyżej 1000 kg." },
+  brineSalt:{ empty: "Wpisz ilość soli na 1 l wody, np. 60.", max: SALT_MAX_G_PER_L, maxMsg: "Tyle soli nie rozpuści się w 1 l wody (najwyżej ok. 350 g)." },
+  brineWater:{ empty: "Wpisz ilość wody na 1 kg, np. 1.", max: 10, maxMsg: "To za dużo – podaj najwyżej 10 l na 1 kg." },
+  wetPekl:  { empty: "Wpisz ilość peklosoli na 1 l wody, np. 70.", max: SALT_MAX_G_PER_L, maxMsg: "Tyle soli nie rozpuści się w 1 l wody (najwyżej ok. 350 g)." },
+  wetWater: { empty: "Wpisz ilość wody na 1 kg, np. 0,5.", max: 5, maxMsg: "To za dużo – podaj najwyżej 5 l na 1 kg." },
+  dryPekl:  { empty: "Wpisz, ile procent peklosoli, np. 1,6.", max: 10, maxMsg: "To za dużo – podaj najwyżej 10%." },
+  drySalt:  { empty: "Wpisz 0, jeśli nie dodajesz zwykłej soli.", zeroOk: true, max: 10, maxMsg: "To za dużo – podaj najwyżej 10%." },
+  nitrite:  { empty: "Wpisz zawartość azotynu z opakowania, np. 0,6.", max: 1, maxMsg: "Peklosól ma zwykle 0,5–0,6% azotynu – sprawdź opakowanie (najwyżej 1%)." }
+};
+
+// Tekst z pola -> { value } albo { error: "komunikat" } według specyfikacji pola.
+function checkValue(raw, spec) {
+  const p = parseNumber(raw);
+  if (p.error === "empty") return { error: spec.empty };
+  if (p.error === "invalid") return { error: "To nie jest poprawna liczba. Wpisz np. 1,5 (bez liter i jednostek)." };
+  if (p.error === "negative") return { error: "Wartość nie może być ujemna." };
+  if (p.value === 0 && !spec.zeroOk) return { error: "Wartość musi być większa od zera." };
+  if (p.value > spec.max) return { error: spec.maxMsg };
+  return { value: p.value };
+}
+const outOfRange = (v, key) => v < RANGE[key][0] || v > RANGE[key][1];
+
+// Zwykła solanka. Wejście: masa [kg], sól [g na 1 l wody], woda [l na 1 kg].
+// woda = masa × l/kg; sól = woda × g/l; % wody = g/l ÷ 10; % solanki = sól ÷ (woda·1000 + sól).
+function brineCalc(mass, saltPerL, waterPerKg) {
+  const waterL = mass * waterPerKg;
+  const saltG = waterL * saltPerL;
+  return { waterL, saltG, pctOfWater: saltPerL / 10, pctOfBrine: saltG / (waterL * 1000 + saltG) * 100 };
+}
+
+// Peklowanie na mokro. Wejście: masa [kg], peklosól [g na 1 l wody], woda [l na 1 kg].
+// perKgInBrine to ilość peklosoli w zalewie przypadająca na 1 kg mięsa – NIE ilość, którą mięso wchłonie.
+function cureWetCalc(mass, peklPerL, waterPerKg) {
+  const waterL = mass * waterPerKg;
+  const peklG = waterL * peklPerL;
+  return { waterL, peklG, perKgInBrine: peklG / mass, pctOfWater: peklPerL / 10, pctOfBrine: peklG / (waterL * 1000 + peklG) * 100 };
+}
+
+// Peklowanie na sucho. Wejście: masa [kg], peklosól [% masy mięsa], sól dodatkowa [% masy], azotyn w peklosoli [%].
+// Azotyn dodany [mg NaNO2/kg] = peklosól [g/kg] × azotyn% × 10; jako jon NO2⁻ × ≈0,667 (rozp. UE 2023/2108: 0,67).
+// Zakłada, że cała odważona peklosól zostaje w mięsie (tak jest przy nacieraniu w zamkniętym naczyniu).
+function cureDryCalc(mass, peklPct, saltPct, nitritePct) {
+  const peklPerKg = peklPct * 10, saltPerKg = saltPct * 10;
+  const nano2PerKg = peklPerKg * nitritePct * 10;
+  const no2PerKg = nano2PerKg * NO2_PER_NANO2;
+  return { peklG: mass * peklPerKg, saltG: mass * saltPerKg, peklPerKg, saltPerKg, totalSaltPct: peklPct + saltPct,
+    nano2PerKg, no2PerKg, overAddedLimit: Math.round(no2PerKg) > NITRITE_ADDED_LIMIT }; // porównujemy pełne mg, jak na ekranie
+}
+
+// Liczba płaskich łyżek soli, zaokrąglona do ¼ (do pokazania obok gramów; sól najlepiej ważyć).
+const saltSpoons = g => Math.round(g / SPOON_SALT_G * 4) / 4;
+// @@CALC-END
+
 const SRC = {
-  ibprsPrzewodnik: { org: "IBPRS-PIB (Instytut Biotechnologii Przemysłu Rolno-Spożywczego – Państwowy Instytut Badawczy), na zlecenie MRiRW, 2018",
+  ibprsPrzewodnik: { short: "IBPRS 2018", org: "IBPRS-PIB (Instytut Biotechnologii Przemysłu Rolno-Spożywczego – Państwowy Instytut Badawczy), na zlecenie MRiRW, 2018",
     title: "Peklowanie mięsa w produkcji ekologicznych wyrobów mięsnych – przewodnik",
     url: "https://www.ibprs.pl/wp-content/uploads/2019/01/peklowanie_miesa_przewodnik.pdf" },
-  ibprs2025: { org: "IBPRS-PIB, Zakład Technologii Mięsa i Tłuszczu, raport dla MRiRW, grudzień 2025",
+  ibprs2025: { short: "IBPRS 2025", org: "IBPRS-PIB, Zakład Technologii Mięsa i Tłuszczu, raport dla MRiRW, grudzień 2025",
     title: "Opracowanie technologii peklowania wędzonek ze zmniejszonym dodatkiem azotynu sodu… dla małego przetwórstwa",
     url: "https://ibprs.pl/wp-content/uploads/2026/01/Opracowanie_technologii_peklowania_wedzonek_dla_malego_przetworstwa_2025.pdf" },
-  sanok: { org: "Gmina Sanok i KGW w Wujskiem (Podkarpacki Program Odnowy Wsi)",
+  eu2108: { short: "rozp. UE 2023/2108", org: "Komisja Europejska, Dziennik Urzędowy UE (EUR-Lex)",
+    title: "Rozporządzenie Komisji (UE) 2023/2108 – azotyny i azotany w żywności",
+    url: "https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R2108" },
+  gis: { short: "GIS", org: "Główny Inspektorat Sanitarny (gov.pl)", title: "Gorąco? Uważaj na swój posiłek!",
+    url: "https://www.gov.pl/web/gis/goraco-uwazaj-na-swoj-posilek" },
+  sanok: { short: "Gmina Sanok", org: "Gmina Sanok i KGW w Wujskiem (Podkarpacki Program Odnowy Wsi) – materiał warsztatowy, nie instytut",
     title: "Warsztaty wędliniarskie i wędzarnicze – publikacja",
     url: "https://gminasanok.pl/files/file_add/download/51_publikacja-warsztaty-wedliniarskie-i-wedzarnicze-wujskie.pdf" },
-  zpe: { org: "Zintegrowana Platforma Edukacyjna (zpe.gov.pl), e-materiały do kształcenia zawodowego – technik rybactwa",
+  zpe: { short: "zpe.gov.pl", org: "Zintegrowana Platforma Edukacyjna (zpe.gov.pl), e-materiały do kształcenia zawodowego – technik rybactwa",
     title: "Procesy przedłużania trwałości surowca rybnego",
     url: "https://zpe.gov.pl/a/DzCXiSU3c" },
-  janwedzi: { org: "janwedzi.pl (blog domowego masarza)", title: "Wędzonki – przepisy", url: "https://janwedzi.pl/wedzonki-przepisy/" },
-  tradismak: { org: "blog.tradismak.pl", title: "Domowe wędliny – wędzonki", url: "https://blog.tradismak.pl/domowe-wedliny/wedzonki" },
-  browin: { org: "browin.pl (polski producent sprzętu do wędzenia)", title: "Przepiśnik – dania wędzone", url: "https://browin.pl/blog/top-5-przepisow-na-dania-wedzone" },
-  we: { org: "wedzarnia-elektryczna.pl", title: "Blog – przepisy", url: "https://wedzarnia-elektryczna.pl/blog/przepisy/" }
+  janwedzi: { short: "janwedzi.pl", org: "janwedzi.pl (blog domowego masarza)", title: "Wędzonki – przepisy", url: "https://janwedzi.pl/wedzonki-przepisy/" },
+  tradismak: { short: "Tradismak", org: "blog.tradismak.pl (blog)", title: "Domowe wędliny – wędzonki", url: "https://blog.tradismak.pl/domowe-wedliny/wedzonki" },
+  browin: { short: "Browin", org: "browin.pl (polski producent sprzętu do wędzenia)", title: "Przepiśnik – dania wędzone", url: "https://browin.pl/blog/top-5-przepisow-na-dania-wedzone" },
+  we: { short: "wedzarnia-elektryczna.pl", org: "wedzarnia-elektryczna.pl (sklep i blog)", title: "Blog – przepisy", url: "https://wedzarnia-elektryczna.pl/blog/przepisy/" }
 };
+// Odnośnik do źródła przy konkretnym twierdzeniu, np. „… 70 g/l [IBPRS 2025]”.
+const cite = (...keys) => keys.map(k => '<a class="cite" href="' + SRC[k].url + '" target="_blank" rel="noopener">[' + esc(SRC[k].short) + "]</a>").join(" ");
 const srcLink = (key, text) => '<li><a href="' + SRC[key].url + '" target="_blank" rel="noopener">' + esc(SRC[key].org) + " – „" + esc(SRC[key].title) + "”</a><br>" + text + "</li>";
-const SPOON_SALT_G = 18; // płaska łyżka soli kuchennej ≈ 18 g (łyżeczka ≈ 6 g)
 
 // Wspólne: pole liczbowe z komunikatem błędu i podpowiedzią.
 function calcField(id, label, unit, value, hint) {
@@ -2248,29 +2333,24 @@ function calcField(id, label, unit, value, hint) {
     '<div class="input-row"><input type="text" id="' + id + '" class="mass-input" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-describedby="' + id + "-msg" + (hint ? " " + id + "-hint" : "") + '" value="' + esc(value) + '"><span class="unit" aria-hidden="true">' + unit + "</span></div>" +
     '<p class="msg" id="' + id + '-msg" aria-live="polite"></p>' + (hint ? '<p class="hint" id="' + id + '-hint">' + hint + "</p>" : "");
 }
-// Sprawdza pole: puste, nie-liczba, ujemne, zero (gdy nie wolno), za dużo.
+// Sprawdza pole w formularzu i pokazuje komunikat; zwraca liczbę albo null.
 function calcCheck(id, spec) {
   const el = document.getElementById(id);
-  const p = parseNumber(el.value);
-  let err = "";
-  if (p.error === "empty") err = spec.empty;
-  else if (p.error === "invalid") err = "To nie jest poprawna liczba. Wpisz np. 1,5 (bez liter i jednostek).";
-  else if (p.error === "negative") err = "Wartość nie może być ujemna.";
-  else if (p.value === 0 && !spec.zeroOk) err = "Wartość musi być większa od zera.";
-  else if (p.value > spec.max) err = spec.maxMsg;
-  document.getElementById(id + "-msg").textContent = err;
-  el.setAttribute("aria-invalid", err ? "true" : "false");
-  return err ? null : p.value;
+  const r = checkValue(el.value, spec);
+  document.getElementById(id + "-msg").textContent = r.error || "";
+  el.setAttribute("aria-invalid", r.error ? "true" : "false");
+  return r.error ? null : r.value;
 }
 const calcRow = (name, base, main, sub) => '<li class="result"><span class="r-name">' + name + '<span class="r-base">' + base + "</span></span>" +
   '<span class="r-val"><span class="r-main">' + main + "</span>" + (sub ? '<span class="r-sub">' + sub + "</span>" : "") + "</span></li>";
 const gramsText = g => (g < 10 ? numFmt(g, 1) : numFmt(g, 0)) + " g";
 const litresText = l => l >= 1 ? numFmt(l, 2) + " l" : numFmt(l * 1000, 0) + " ml";
 function spoonsText(g) {
-  const q = Math.round(g / SPOON_SALT_G * 4) / 4;
+  const q = saltSpoons(g);
   if (q < 1) return "≈ " + numFmt(g / 6, 1) + " łyżeczki (płaska łyżeczka ≈ 6 g)";
   return "≈ " + niceNum(q) + " " + plural(q, ["łyżka", "łyżki", "łyżek"]) + " (płaska łyżka ≈ 18 g)";
 }
+const warnNote = text => '<p class="calc-warn" role="note">⚠ ' + text + "</p>";
 function calcHeader(title) {
   titleEl.textContent = title;
   navBtn.hidden = false;
@@ -2293,7 +2373,7 @@ const BRINE_DEFAULTS = { mass: "1", salt: "60", water: "1" };
 const BRINE_PRESETS = [
   { v: 47, label: "47 g/l – pstrąg w zalewie koperkowej (Browin)" },
   { v: 60, label: "60 g/l – ostrożny punkt wyjścia (domyślnie)" },
-  { v: 70, label: "70–75 g/l – halibut, karp (Tradismak)" },
+  { v: 70, label: "70 g/l – halibut (Tradismak); karp 75 g/l" },
   { v: 80, label: "80 g/l – pstrąg, sielawa (wedzarnia-elektryczna.pl)" },
   { v: 100, label: "100 g/l – lin, dorsz; krótkie solenie (Tradismak)" }
 ];
@@ -2302,46 +2382,54 @@ function renderBrine() {
   calcHeader("Kalkulator solanki");
   const b = Object.assign({}, BRINE_DEFAULTS, state.brine || {});
   app.innerHTML =
-    '<p class="info">Zwykła solanka: <strong>woda + sól kuchenna</strong>, bez peklosoli – do ryb i do solenia mięsa dla smaku. Do wędzonek peklowanych użyj <a href="#peklowanie" id="to-cure">kalkulatora peklowania</a>.</p>' +
+    '<p class="info">Zwykła solanka: <strong>woda + sól kuchenna</strong>, bez peklosoli – do ryb i do solenia dla smaku. Liczy ilość wody i soli; <strong>nie</strong> wyznacza czasu solenia ani nie potwierdza bezpieczeństwa wyrobu. Do wędzonek peklowanych użyj <a href="#peklowanie" id="to-cure">kalkulatora peklowania</a>.</p>' +
     '<div class="card">' + calcField("b-mass", "Masa mięsa lub ryby (kg)", "kg", b.mass) + "</div>" +
     '<h2>Założenia (możesz zmienić)</h2><div class="card">' +
-    calcField("b-salt", "Sól na 1 l wody (g)", "g/l", b.salt, "W polskich przepisach sól podaje się w gramach na 1 litr wody. 60 g/l = 6% wagi wody. Więcej soli – krótsze solenie, mniej – dłuższe.") +
+    calcField("b-salt", "Sól na 1 l wody (g)", "g/l", b.salt, "Procent liczony względem <strong>samej wody</strong>: 60 g/l = 6%. W polskich przepisach rybnych 47–100 g/l " + cite("browin", "tradismak", "we") + ". Mocniejsza solanka – krótsze solenie, słabsza – dłuższe; ile dokładnie, zależy od grubości i przepisu.") +
     presetSelect("b-preset", "Proporcje z polskich przepisów", BRINE_PRESETS) +
-    calcField("b-water", "Woda na 1 kg (l)", "l/kg", b.water, "Woda ma całkowicie przykryć mięso lub rybę. W polskich przepisach rybnych to zwykle ok. 1 l na 1 kg. W ciasnym pojemniku może wystarczyć mniej, w szerokim trzeba więcej.") +
+    calcField("b-water", "Woda na 1 kg (l)", "l/kg", b.water, "Woda ma całkowicie przykryć mięso lub rybę – liczba to tylko punkt wyjścia, zależy od kształtu naczynia. W przepisach rybnych zwykle ok. 1 l na 1 kg " + cite("tradismak", "we") + ".") +
     '<button type="button" class="block" id="b-reset">Przywróć wartości domyślne</button></div>' +
     '<h2 id="b-res-title">Wynik</h2><div class="card" id="b-results" aria-live="polite"></div>' +
-    '<div class="card warn-box"><p style="margin:0"><strong>⚠ Ważne:</strong> kalkulator liczy tylko proporcje. Nie wyznacza bezpiecznego czasu solenia ani temperatury – solankę wlewaj zimną, a mięso lub rybę trzymaj w niej w lodówce (2–6°C), całkowicie zanurzone. Solanki nie używaj drugi raz. Zwykła sól to nie peklowanie: mięso solone bez peklosoli szarzeje i nie nadaje się do wędzonek dojrzewających. Wynik nie jest gwarancją bezpieczeństwa żywności.</p></div>' +
+    '<div class="card warn-box"><p style="margin-top:0"><strong>⚠ Czego kalkulator nie potwierdza:</strong></p><ul class="src-list">' +
+    "<li>Stężenie solanki <strong>nie oznacza</strong>, że gotowy wyrób jest bezpieczny ani trwały. Taka solanka służy smakowi; solenie konserwujące ryb to inna technologia z dużo mocniejszymi solankami " + cite("zpe") + ".</li>" +
+    "<li>Czasu solenia nie da się wyliczyć z samej proporcji – zależy od grubości, gatunku i temperatury. Trzymaj się czasu z przepisu.</li>" +
+    "<li>Przez cały czas solenia mięso lub ryba ma być w lodówce, całkowicie zanurzone; solankę wlewaj zimną i nie używaj jej drugi raz. Ryby schładza się jak najszybciej, do ok. 0–2°C " + cite("zpe") + ".</li>" +
+    "<li>Wyrób przeznaczony do jedzenia na ciepło trzeba doprowadzić do odpowiedniej temperatury – GIS podaje ogólnie „powyżej 70℃” " + cite("gis") + ". Ryby wędzone na gorąco zjeść w ciągu 2–3 dni " + cite("janwedzi") + ".</li>" +
+    "<li>Mięso solone bez peklosoli szarzeje i jest bardziej wysuszone – do wędzonek używa się peklowania " + cite("sanok") + ".</li></ul></div>" +
     '<details class="card sources"><summary>Źródła i założenia</summary>' +
-    "<p><strong>Jak liczymy:</strong> gramy soli na 1 litr wody (1 l wody = 1 kg), czyli procent <em>wagi samej wody</em>: 60 g/l = 6%. Tak podają polskie przepisy. Tabele solomierzy liczą procent względem <em>całej solanki</em> (sól + woda) – dla 60 g/l to ok. 5,7%. Obie wartości są w wyniku.</p>" +
-    "<p><strong>Co mówią źródła:</strong> polskie przepisy na zwykłą solankę dotyczą głównie ryb przed wędzeniem i mieszczą się w zakresie ok. 47–100 g soli na 1 l wody, przy ok. 1 l wody na 1 kg. Moc zależy od czasu – mocniejsze solanki stosuje się krócej (godziny), słabsze dłużej (noc). Jednej uniwersalnej proporcji nie ma, a dla mięsa polskie źródła zalecają raczej peklowanie niż zwykłe solenie.</p>" +
-    "<p><strong>Dlaczego 60 g/l:</strong> to wartość w dolnej części polskiego zakresu – trudniej przesolić, gdy nie znasz jeszcze czasu solenia. Zmień ją według przepisu, którego się trzymasz.</p>" +
-    "<p><strong>Ograniczenia:</strong> łyżki to przybliżenie (płaska łyżka soli kuchennej ok. 18 g, sól gruboziarnista waży inaczej) – sól najlepiej ważyć. Używaj soli niejodowanej bez dodatków. Solanki do konserwowania ryb (solenie śledzi) są dużo mocniejsze i to inna technologia.</p>" +
+    "<p><strong>Wzór:</strong> woda [l] = masa [kg] × woda na 1 kg [l/kg]; sól [g] = woda [l] × sól na 1 l [g/l]. Przyjmujemy 1 l wody ≈ 1 kg.</p>" +
+    "<p><strong>Podstawa procentu:</strong> gramy soli na 1 l wody, czyli procent <em>wagi samej wody</em> (60 g/l = 6%) – tak podają polskie przepisy. Procent <em>całej solanki</em> (sól ÷ (woda + sól)) jest trochę niższy (60 g/l ≈ 5,7%) i też jest w wyniku. Kalkulator nie liczy procentu masy mięsa.</p>" +
+    "<p><strong>Rozbieżności:</strong> źródła podają 47–100 g/l; zależy to od gatunku, wielkości ryby i czasu solenia. Jednej uniwersalnej proporcji nie ma, dlatego możesz wybrać wariant z listy. 60 g/l to wartość domyślna z dolnej części zakresu – trudniej przesolić, gdy nie znasz jeszcze czasu.</p>" +
+    "<p><strong>Ograniczenia:</strong> łyżki to przybliżenie (płaska łyżka soli kuchennej ok. 18 g; gruboziarnista waży inaczej) – sól waż. Używaj soli niejodowanej bez dodatków. Maksimum ok. 350 g na 1 l to granica rozpuszczalności: nasycona solanka w 0°C ma 26,2% soli " + cite("ibprsPrzewodnik") + ".</p>" +
     '<ul class="src-list">' +
-    srcLink("tradismak", "Ryby przed wędzeniem w zwykłej solance: lin i dorsz 100 g soli na 1 l wody, karp 75 g/l, halibut 70 g/l; zwykle ok. 1 l wody na 1 kg ryby (przepisy w aplikacji).") +
+    srcLink("tradismak", "Ryby przed wędzeniem w zwykłej solance: lin i dorsz 100 g soli na 1 l wody, karp 75 g/l, halibut 70 g/l; ok. 1 l wody na 1 kg ryby (przepisy w aplikacji).") +
     srcLink("we", "Pstrąg i sielawa: 80 g soli na 1 l wody, ok. 1 l na 1 kg ryby (przepisy w aplikacji).") +
-    srcLink("browin", "Pstrąg w zalewie koperkowej: ok. 47 g soli na 1 l wody, dużo zalewy (ok. 2,5 l na 1 kg) (przepis w aplikacji).") +
-    srcLink("janwedzi", "Ryby wędzone: bez peklosoli, sama sól kuchenna 60–100 g na 1 l zalewy; wędzone na gorąco jeść w ciągu 2–3 dni.") +
-    srcLink("zpe", "Rozróżnia solankowanie ryb przed wędzeniem „dla smaku” od solenia konserwującego (dużo mocniejsze solanki, 170–300 kg soli na m³). Ryby trzeba schłodzić jak najszybciej, do ok. 0–2°C.") +
-    srcLink("ibprsPrzewodnik", "Sól kuchenna to co najmniej 97,5% chlorku sodu; nasycona solanka w 0°C ma 26,2% soli – mocniejszej nie zrobisz. Wyroby bez peklosoli są tylko solone.") +
-    srcLink("sanok", "Mięso solone bez saletry lub peklosoli jest bardziej wysuszone i ma szarą barwę – do wędzonek używa się peklowania.") +
+    srcLink("browin", "Pstrąg w zalewie koperkowej: ok. 47 g soli na 1 l wody, ok. 2,5 l zalewy na 1 kg (przepis w aplikacji).") +
+    srcLink("janwedzi", "Ryby wędzone: bez peklosoli, sama sól kuchenna 60–100 g na 1 l zalewy; wędzone na gorąco zjeść w ciągu 2–3 dni.") +
+    srcLink("zpe", "Solankowanie ryb przed wędzeniem „dla smaku” to co innego niż solenie konserwujące (solanki 170–300 kg soli na m³). Ryby schładza się jak najszybciej do ok. 2…−2°C.") +
+    srcLink("gis", "Obróbka termiczna zabija większość drobnoustrojów, gdy temperatura osiągnie odpowiedni poziom (powyżej 70℃) w odpowiednim czasie.") +
+    srcLink("ibprsPrzewodnik", "Sól kuchenna to co najmniej 97,5% chlorku sodu; nasycona solanka w 0°C ma 26,2% soli.") +
+    srcLink("sanok", "Mięso solone bez saletry lub peklosoli jest bardziej wysuszone i ma szarą barwę.") +
     "</ul></details>";
 
   const update = () => {
-    const mass = calcCheck("b-mass", { empty: "Wpisz masę, np. 2,5.", max: 1000, maxMsg: "To za dużo – podaj najwyżej 1000 kg." });
-    const salt = calcCheck("b-salt", { empty: "Wpisz ilość soli na 1 l wody, np. 60.", max: 350, maxMsg: "Tyle soli nie rozpuści się w 1 l wody (najwyżej ok. 350 g)." });
-    const water = calcCheck("b-water", { empty: "Wpisz ilość wody na 1 kg, np. 1.", max: 10, maxMsg: "To za dużo – podaj najwyżej 10 l na 1 kg." });
+    const mass = calcCheck("b-mass", FIELD.mass);
+    const salt = calcCheck("b-salt", FIELD.brineSalt);
+    const water = calcCheck("b-water", FIELD.brineWater);
     state.brine = { mass: document.getElementById("b-mass").value, salt: document.getElementById("b-salt").value, water: document.getElementById("b-water").value };
     save();
     const box = document.getElementById("b-results");
     if (mass === null || salt === null || water === null) { box.innerHTML = '<p class="empty">Popraw zaznaczone pola, aby zobaczyć wynik.</p>'; return; }
-    const waterL = mass * water, saltG = waterL * salt;
-    const ofBrine = saltG / (waterL * 1000 + saltG) * 100;
-    box.innerHTML = '<p class="info">Na <strong>' + numFmt(mass, 3) + " kg</strong>, przy " + numFmt(water, 2) + " l wody na 1 kg i <strong>" + numFmt(salt, 1) + " g soli na 1 l</strong> (" + numFmt(salt / 10, 2) + "% wagi wody).</p>" +
+    const r = brineCalc(mass, salt, water);
+    box.innerHTML = '<p class="info">Na <strong>' + numFmt(mass, 3) + " kg</strong>, przy " + numFmt(water, 2) + " l wody na 1 kg i <strong>" + numFmt(salt, 1) + " g soli na 1 l wody</strong>.</p>" +
       '<ul class="results-list" aria-labelledby="b-res-title">' +
-      calcRow("Woda (zimna, przegotowana)", numFmt(water, 2) + " l na 1 kg", litresText(waterL), "tyle, żeby przykryć – w razie potrzeby dolej, zachowując proporcję") +
-      calcRow("Sól kuchenna niejodowana", numFmt(salt, 1) + " g na 1 l wody", gramsText(saltG), spoonsText(saltG) + " – lepiej zważyć") +
+      calcRow("Woda (zimna, przegotowana)", numFmt(water, 2) + " l na 1 kg", litresText(r.waterL), "punkt wyjścia – ma przykryć całość") +
+      calcRow("Sól kuchenna niejodowana", numFmt(salt, 1) + " g na 1 l wody", gramsText(r.saltG), spoonsText(r.saltG) + " – lepiej zważyć") +
       "</ul>" +
-      '<p class="hint" style="margin-bottom:0">Dolewając wody, dodaj ' + numFmt(salt, 1) + " g soli na każdy dodatkowy 1 l. Stężenie liczone względem całej solanki: " + numFmt(ofBrine, 2) + "%.</p>";
+      (outOfRange(salt, "brineSalt") ? warnNote("Poza zakresem polskich przepisów (47–100 g/l). Sprawdź, czy to zamierzone.") : "") +
+      (outOfRange(water, "brineWater") ? warnNote(water < RANGE.brineWater[0] ? "Mało wody – sprawdź, czy przykryje całość." : "Dużo wody – sprawdź, czy naczynie jest odpowiednie.") : "") +
+      '<p class="hint">Stężenie: ' + numFmt(r.pctOfWater, 2) + "% wagi wody (" + numFmt(r.pctOfBrine, 2) + "% całej solanki). Dolewając wody, dodaj " + numFmt(salt, 1) + " g soli na każdy dodatkowy 1 l.</p>" +
+      '<p class="hint" style="margin-bottom:0">Wzór: woda = ' + numFmt(mass, 3) + " kg × " + numFmt(water, 2) + " l/kg; sól = " + numFmt(r.waterL, 3) + " l × " + numFmt(salt, 1) + " g/l.</p>";
   };
   for (const id of ["b-mass", "b-salt", "b-water"]) document.getElementById(id).addEventListener("input", update);
   bindPresets("b-preset", "b-salt", update);
@@ -2355,60 +2443,67 @@ function renderBrine() {
 }
 
 /* ---------- Peklowanie (peklosól) ---------- */
-const CURE_DEFAULTS = { method: "mokro", mass: "1", water: "0,5", pekl: "70", dryPekl: "2", drySalt: "0", nitrite: "0,6" };
+const CURE_DEFAULTS = { method: "mokro", mass: "1", water: "0,5", pekl: "70", dryPekl: "1,6", drySalt: "0", nitrite: "0,6" };
 const CURE_WET_PRESETS = [
   { v: 70, label: "70 g/l – IBPRS, schab w zalewie 3 + 3 dni (domyślnie)" },
   { v: 87, label: "87 g/l – Tradismak, typowo 52 g/kg przy 0,6 l/kg" },
-  { v: 100, label: "100 g/l – zalecenie producentów (Gmina Sanok – warsztaty)" },
+  { v: 100, label: "100 g/l – „zalecenie producenta” (Gmina Sanok)" },
   { v: 117, label: "115–120 g/l – janwedzi.pl, 46–48 g/kg przy 0,4 l/kg, 5 dni" }
 ];
 const CURE_DRY_PRESETS = [
-  { v: 1.6, label: "1,6% – IBPRS, schab surowo dojrzewający" },
+  { v: 1.6, label: "1,6% – IBPRS 2025, schab surowo dojrzewający (domyślnie)" },
   { v: 1.8, label: "1,8% – farsz na kiełbasy (wedzarnia-elektryczna.pl)" },
-  { v: 2, label: "2% – IBPRS, typowy dodatek (domyślnie)" },
-  { v: 2.5, label: "2,5% – IBPRS, górna granica dla szynki" }
+  { v: 2, label: "2% – IBPRS 2018, „ok. 2%”" },
+  { v: 2.5, label: "2,5% – IBPRS 2018, górna granica dla szynki" }
 ];
-const NITRITE_LIMIT = 80; // mg/kg jako jon NO2⁻ – maks. dodatek w zakładach wg rozp. (UE) 2023/2108 (za IBPRS)
 
 function renderCuring() {
   calcHeader("Kalkulator peklowania");
   const c = Object.assign({}, CURE_DEFAULTS, state.cure || {});
   const wet = c.method !== "sucho";
   app.innerHTML =
-    '<p class="info">Peklowanie <strong>peklosolą</strong> (sól kuchenna z ok. 0,5–0,6% azotynu sodu). Wpisz masę mięsa – kalkulator poda ilość wody i peklosoli.</p>' +
+    '<p class="info">Peklowanie <strong>peklosolą</strong> (sól kuchenna z 0,5–0,6% azotynu sodu ' + cite("ibprsPrzewodnik") + '). Kalkulator liczy ilość wody i peklosoli; <strong>nie</strong> wyznacza czasu ani temperatury i nie potwierdza, że gotowy wyrób jest bezpieczny.</p>' +
     '<div class="card"><fieldset class="seg"><legend>Sposób peklowania</legend>' +
     '<label><input type="radio" name="c-method" value="mokro"' + (wet ? " checked" : "") + "> Na mokro (w zalewie)</label>" +
     '<label><input type="radio" name="c-method" value="sucho"' + (!wet ? " checked" : "") + "> Na sucho (nacieranie)</label></fieldset>" +
     calcField("c-mass", "Masa mięsa (kg)", "kg", c.mass) + "</div>" +
     '<h2>Założenia (możesz zmienić)</h2>' +
     '<div class="card" id="c-wet"' + (wet ? "" : " hidden") + ">" +
-    calcField("c-pekl", "Peklosól na 1 l wody (g)", "g/l", c.pekl, "70 g/l to proporcja z badań IBPRS. Polskie przepisy domowe dają zwykle 80–120 g/l – zależy to od czasu peklowania i ilości wody.") +
+    calcField("c-pekl", "Peklosól na 1 l wody (g)", "g/l", c.pekl, "Procent liczony względem <strong>samej wody</strong> (70 g/l = 7%). 70 g/l to próba kontrolna IBPRS " + cite("ibprs2025") + "; przepisy domowe dają 80–120 g/l " + cite("tradismak", "sanok", "janwedzi") + " – różnią się czasem peklowania, ilością wody i nastrzykiem.") +
     presetSelect("c-wpreset", "Proporcje z polskich źródeł", CURE_WET_PRESETS) +
-    calcField("c-water", "Woda na 1 kg mięsa (l)", "l/kg", c.water, "Polskie przepisy: 0,4–0,7 l na 1 kg (np. 6 l na 10 kg mięsa). Mięso ma być całkowicie zanurzone i dociśnięte, żeby nie wypływało.") +
+    calcField("c-water", "Woda na 1 kg mięsa (l)", "l/kg", c.water, "Źródła: 0,4–0,7 l na 1 kg " + cite("janwedzi", "sanok", "tradismak") + ". Mięso ma być całkowicie zanurzone i dociśnięte – to ważniejsze niż sama liczba.") +
     "</div>" +
     '<div class="card" id="c-dry"' + (wet ? " hidden" : "") + ">" +
-    calcField("c-dpekl", "Peklosól – % masy mięsa", "%", c.dryPekl, "2% = 20 g peklosoli na 1 kg mięsa (IBPRS: ok. 2%, dla szynki 1,5–2,5%).") +
+    calcField("c-dpekl", "Peklosól – % masy mięsa", "%", c.dryPekl, "Procent liczony względem <strong>masy mięsa</strong> (1,6% = 16 g na 1 kg). IBPRS: próba 1,6% " + cite("ibprs2025") + ", ogólnie „ok. 2%”, dla szynki 1,5–2,5% " + cite("ibprsPrzewodnik") + ".") +
     presetSelect("c-dpreset", "Proporcje z polskich źródeł", CURE_DRY_PRESETS) +
-    calcField("c-dsalt", "Dodatkowo sól kuchenna – % masy mięsa (opcjonalnie)", "%", c.drySalt, "Część peklosoli można zastąpić zwykłą solą, żeby było mniej azotynu przy tej samej słoności (IBPRS: 0,8% peklosoli + 0,8% soli). Wpisz 0, jeśli nie dodajesz.") +
-    calcField("c-nitr", "Azotyn sodu w peklosoli (%)", "%", c.nitrite, "Sprawdź na opakowaniu – w Polsce zwykle 0,5–0,6%.") +
+    calcField("c-dsalt", "Dodatkowo sól kuchenna – % masy mięsa (opcjonalnie)", "%", c.drySalt, "Część peklosoli można zastąpić zwykłą solą – mniej azotynu przy tej samej słoności (IBPRS: 0,8% peklosoli + 0,8% soli " + cite("ibprs2025") + "). Wpisz 0, jeśli nie dodajesz.") +
+    calcField("c-nitr", "Azotyn sodu w peklosoli (%)", "%", c.nitrite, "Sprawdź na opakowaniu – zwykle 0,5–0,6% " + cite("ibprsPrzewodnik") + ".") +
     "</div>" +
     '<button type="button" class="block" id="c-reset">Przywróć wartości domyślne</button>' +
     '<h2 id="c-res-title">Wynik</h2><div class="card" id="c-results" aria-live="polite"></div>' +
-    '<div class="card"><h2 style="margin-top:0">Czas i temperatura według źródeł</h2>' +
-    '<p class="hint" style="margin-top:0">Kalkulator tego <strong>nie wylicza</strong>. Dla orientacji, co podają polskie źródła:</p><ul class="src-list">' +
-    "<li><strong>IBPRS:</strong> schab w zalewie 3 dni, masowanie, kolejne 3 dni; szynki nastrzyknięte 2–3 dni w 2–4°C; na sucho 48 h, potem 4–5 dni. Po peklowaniu wyciąć kawałek ze środka – barwa ma być jednolita.</li>" +
-    "<li><strong>janwedzi.pl:</strong> w zalewie co najmniej 5 dni w lodówce 4–6°C; krócej sól nie dociera do środka grubych kawałków, ponad ok. 13 dni mięso robi się gumowate.</li>" +
-    "<li><strong>Gmina Sanok – warsztaty:</strong> kawałki powyżej 1 kg 10–14 dni, szynka do 1,5 kg co najmniej 7 dni; na sucho ok. 10 dni.</li></ul>" +
-    '<p class="hint" style="margin-bottom:0">Czas zależy od grubości kawałka, mocy zalewy i nastrzyku – trzymaj się jednego przepisu od początku do końca.</p></div>' +
-    '<div class="card warn-box"><p style="margin:0"><strong>⚠ Ważne:</strong> kalkulator liczy tylko proporcje – nie wyznacza bezpiecznego czasu peklowania ani temperatury i nie jest gwarancją bezpieczeństwa żywności. Peklować w lodówce (2–6°C). Używaj wyłącznie gotowej peklosoli ze sklepu, nigdy czystego azotynu, i odważaj ją wagą. Peklosoli nie zastępuj zwykłą solą w wyrobach surowych i dojrzewających. Wieprzowinę i drób po wędzeniu parz lub piecz do co najmniej 68–70°C w środku (drób 72°C). Zalewy nie używaj drugi raz.</p></div>' +
+    '<div class="card"><h2 style="margin-top:0">Czas i temperatura – źródła się różnią</h2>' +
+    '<p class="hint" style="margin-top:0">Kalkulator tego <strong>nie wylicza</strong>. Czas zależy od grubości kawałka, rodzaju mięsa, mocy zalewy, nastrzyku i temperatury. Dla orientacji:</p><ul class="src-list">' +
+    "<li>schab w zalewie 3 dni, masowanie, kolejne 3 dni; na sucho 48 h, potem 4–5 dni " + cite("ibprs2025") + "; szynki nastrzyknięte 2–3 dni w <strong>2–4°C</strong> " + cite("ibprsPrzewodnik") + ";</li>" +
+    "<li>w zalewie co najmniej 5 dni w <strong>4–6°C</strong>; krócej sól nie dociera do środka grubych kawałków " + cite("janwedzi") + ";</li>" +
+    "<li>kawałki powyżej 1 kg 10–14 dni, szynka do 1,5 kg co najmniej 7 dni, w <strong>6–8°C</strong> " + cite("sanok") + " – to cieplej niż w pozostałych źródłach.</li></ul>" +
+    '<p class="hint" style="margin-bottom:0">Po peklowaniu wytnij kawałek ze środka: barwa ma być jednolita w całym przekroju ' + cite("ibprsPrzewodnik") + ". Trzymaj się jednego przepisu od początku do końca.</p></div>" +
+    '<div class="card warn-box"><p style="margin-top:0"><strong>⚠ Czego kalkulator nie potwierdza:</strong></p><ul class="src-list">' +
+    "<li>Proporcja peklosoli <strong>nie oznacza</strong>, że wyrób jest bezpieczny. Liczy się też świeżość mięsa, chłód przez cały proces, czas i końcowa obróbka.</li>" +
+    "<li>Peklować w lodówce – w źródłach od 2–4°C do 6–8°C (wyżej). Peklosól tylko gotowa ze sklepu, odważana wagą; nigdy czysty azotyn. Zalewy nie używaj drugi raz.</li>" +
+    "<li>Wyroby parzone i pieczone: w najgrubszym miejscu 68–70°C " + cite("ibprsPrzewodnik") + ", 70°C " + cite("ibprs2025") + "; GIS ogólnie „powyżej 70℃” " + cite("gis") + ". Przy drobiu trzymaj się temperatury z przepisu – zwykle jest wyższa.</li>" +
+    "<li>Wyroby surowe i surowo dojrzewające nie są parzone – kalkulator nie zastępuje ich technologii (IBPRS: dojrzewanie 42 dni w 15–17°C i 70–85% wilgotności " + cite("ibprs2025") + ").</li></ul></div>" +
     '<details class="card sources"><summary>Źródła i założenia</summary>' +
-    "<p><strong>Na mokro:</strong> liczymy gramy peklosoli na 1 litr wody (procent wagi wody) – tak podają polskie przepisy. Wynik pokazuje też, ile to gramów na 1 kg mięsa, bo część przepisów (np. janwedzi.pl, Tradismak) podaje proporcję właśnie tak. Ile azotynu wejdzie do mięsa, zależy od czasu i nastrzyku, więc kalkulator tego nie liczy.</p>" +
-    "<p><strong>Na sucho:</strong> procent masy mięsa (2% = 20 g/kg). Azotyn: peklosól × zawartość azotynu sodu; w przeliczeniu na jon NO₂⁻ × 0,667. Dla porównania pokazujemy limit 80 mg/kg (jako NO₂⁻) – tyle najwyżej mogą dodać zakłady mięsne według rozporządzenia (UE) 2023/2108, opisanego w raporcie IBPRS. W domu to nie jest przepis prawa, ale rozsądny punkt odniesienia.</p>" +
-    "<p><strong>Rozbieżności:</strong> proporcje na mokro różnią się między źródłami (od 70 do ok. 120 g na 1 l wody, od 0,4 do 1 l wody na 1 kg), bo różnią się czasem peklowania i nastrzykiem. Dawne przepisy na sucho z samą solą i saletrą (np. 60–70 dag soli na 10 kg boczku) to inna, mocno słona metoda – kalkulator jej nie odtwarza. Wartości domyślne to proporcje IBPRS.</p>" +
+    "<p><strong>Na mokro – wzór:</strong> woda [l] = masa [kg] × woda na 1 kg; peklosól [g] = woda [l] × peklosól na 1 l [g/l]. Procent liczony względem <em>samej wody</em>. Wynik pokazuje też, ile peklosoli <em>jest w zalewie</em> na 1 kg mięsa (tak podają proporcję janwedzi.pl i Tradismak) – to <strong>nie</strong> jest ilość, którą wchłonie mięso. Ile soli i azotynu trafi do mięsa, zależy od czasu, nastrzyku i temperatury, więc kalkulator tego nie liczy.</p>" +
+    "<p><strong>Nastrzyk:</strong> źródła robią go różnie. janwedzi.pl nastrzykuje tą samą zalewą, ok. 90 ml na 1 kg. IBPRS nastrzykuje ok. 10% masy mięsa solanką przygotowaną tak, by peklosól stanowiła 1,5–2,5% masy szynki – to mocniejsza, osobno liczona solanka, której ten kalkulator nie wylicza.</p>" +
+    "<p><strong>Na sucho – wzór:</strong> peklosól [g] = masa [kg] × % × 10. Zakładamy, że cała odważona peklosól zostaje w mięsie. Azotyn dodany: peklosól [g/kg] × zawartość azotynu [%] × 10 = mg azotynu sodu na 1 kg; w przeliczeniu na jon NO₂⁻ × 0,667 (stosunek mas molowych; rozporządzenie podaje zaokrąglone 0,67 " + cite("eu2108") + ").</p>" +
+    "<p><strong>Limit dla porównania:</strong> od 9.10.2025 zakłady mogą <em>dodać</em> najwyżej 80 mg/kg NO₂⁻ do produktów mięsnych (kat. 08.3.1 i 08.3.2, bez sterylizowanych), a w gotowym wyrobie może <em>pozostać</em> najwyżej 45 mg/kg; dla produktów tradycyjnie peklowanych w zalewie ustalono pozostałość 30 mg/kg " + cite("eu2108") + ". To przepisy dla przedsiębiorstw – w domu to punkt odniesienia, a pozostałości nie da się zmierzyć bez laboratorium.</p>" +
+    "<p><strong>Rozbieżności:</strong> na mokro 70–120 g/l i 0,4–1 l wody na 1 kg; na sucho 1,5–2,5%; temperatury od 2–4°C do 6–8°C. Wartości domyślne to proporcje z badań IBPRS – możesz wybrać inny wariant z listy. Dawne przepisy z samą solą i saletrą (np. 60–70 dag soli na 10 kg boczku " + cite("sanok") + ") to inna, bardzo słona metoda – kalkulator jej nie odtwarza.</p>" +
     '<ul class="src-list">' +
-    srcLink("ibprsPrzewodnik", "Peklosól: 99,4–99,6% NaCl i 0,5–0,6% NaNO₂; dodaje się ok. 2% w stosunku do mięsa (na sucho, do 72 h w chłodzie); szynka: peklosól 1,5–2,5% masy, nastrzyk ok. 10% masy mięsa, potem 2–3 dni w solance w 2–4°C; parzenie do 68–70°C w środku.") +
-    srcLink("ibprs2025", "Próba kontrolna: zalewa 2,8 kg peklosoli na 40 l wody (70 g/l), schab 3 dni + masowanie + 3 dni, potem wędzenie i parzenie do 70°C. Na sucho: peklosól 1,6% masy mięsa, 48 h, potem 4–5 dni. Limit dodatku azotynów dla zakładów: 80 mg/kg jako NO₂⁻ (rozp. UE 2023/2108).") +
-    srcLink("sanok", "Peklosól według zaleceń producenta ok. 100 g na 1 l wody (np. 50 g na 0,5 l do szynki); ok. 6 l zalewy na 10 kg mięsa; 6–8°C, 7–14 dni zależnie od wielkości kawałków. Farsz na kiełbasy: 15–17 g peklosoli na 1 kg.") +
+    srcLink("ibprsPrzewodnik", "Peklosól: 99,4–99,6% NaCl i 0,5–0,6% NaNO₂; ok. 2% w stosunku do mięsa (na sucho, do 72 h w chłodzie); szynka: peklosól 1,5–2,5% masy, nastrzyk ok. 10% masy, potem 2–3 dni w solance w 2–4°C; parzenie do 68–70°C w środku; nasycona solanka w 0°C – 26,2% soli.") +
+    srcLink("ibprs2025", "Próba kontrolna na mokro: 2,8 kg peklosoli na 40 l wody (70 g/l), schab 3 dni + masowanie + 3 dni, wędzenie i parzenie do 70°C. Na sucho: peklosól 1,6% masy, 48 h, potem 4–5 dni; wariant 0,8% peklosoli + 0,8% soli; dojrzewanie 42 dni w 15–17°C.") +
+    srcLink("eu2108", "Azotyny w produktach mięsnych od 9.10.2025: dodatek do 80 mg/kg, pozostałość do 45 mg/kg (jako NO₂⁻); sterylizowane 55 i 25 mg/kg; tradycyjnie peklowane w zalewie – pozostałość 30 mg/kg; przelicznik azotyn sodu → NO₂⁻ = 0,67.") +
+    srcLink("gis", "Obróbka termiczna: temperatura powyżej 70℃ w odpowiednim czasie; potraw nie zostawiać w temperaturze otoczenia dłużej niż 2 godziny.") +
+    srcLink("sanok", "Peklosól „zgodnie z zaleceniami producenta” ok. 100 g na 1 l wody (np. 50 g na 0,5 l do szynki); ok. 6 l zalewy na 10 kg mięsa; 6–8°C, 7–14 dni. Materiał warsztatowy, nie badania.") +
     srcLink("janwedzi", "0,4 l zimnej, przegotowanej wody na 1 kg mięsa i 46–48 g peklosoli (wersja mniej słona) albo 56–58 g (słona); 5 dni w 4–6°C; nastrzyk ok. 90 ml zalewy na 1 kg.") +
     srcLink("tradismak", "Wędzonki w zalewie: zwykle 0,5–0,7 l wody na 1 kg i ok. 52–55 g peklosoli na 1 kg mięsa (80–105 g na 1 l) (przepisy w aplikacji).") +
     srcLink("we", "Kiełbasy: ok. 18 g peklosoli na 1 kg farszu (1,8%) (przepisy w aplikacji).") +
@@ -2417,16 +2512,16 @@ function renderCuring() {
   const method = () => document.querySelector('input[name="c-method"]:checked').value;
   const update = () => {
     const m = method();
-    const mass = calcCheck("c-mass", { empty: "Wpisz masę mięsa, np. 2,5.", max: 1000, maxMsg: "To za dużo – podaj najwyżej 1000 kg." });
+    const mass = calcCheck("c-mass", FIELD.mass);
     let vals = null;
     if (m === "mokro") {
-      const pekl = calcCheck("c-pekl", { empty: "Wpisz ilość peklosoli na 1 l wody, np. 70.", max: 350, maxMsg: "Tyle soli nie rozpuści się w 1 l wody (najwyżej ok. 350 g)." });
-      const water = calcCheck("c-water", { empty: "Wpisz ilość wody na 1 kg, np. 0,5.", max: 5, maxMsg: "To za dużo – podaj najwyżej 5 l na 1 kg." });
+      const pekl = calcCheck("c-pekl", FIELD.wetPekl);
+      const water = calcCheck("c-water", FIELD.wetWater);
       if (pekl !== null && water !== null) vals = { pekl, water };
     } else {
-      const dp = calcCheck("c-dpekl", { empty: "Wpisz, ile procent peklosoli, np. 2.", max: 10, maxMsg: "To za dużo – podaj najwyżej 10%." });
-      const ds = calcCheck("c-dsalt", { empty: "Wpisz 0, jeśli nie dodajesz zwykłej soli.", zeroOk: true, max: 10, maxMsg: "To za dużo – podaj najwyżej 10%." });
-      const nt = calcCheck("c-nitr", { empty: "Wpisz zawartość azotynu z opakowania, np. 0,6.", max: 1, maxMsg: "Peklosól ma zwykle 0,5–0,6% azotynu – sprawdź opakowanie (najwyżej 1%)." });
+      const dp = calcCheck("c-dpekl", FIELD.dryPekl);
+      const ds = calcCheck("c-dsalt", FIELD.drySalt);
+      const nt = calcCheck("c-nitr", FIELD.nitrite);
       if (dp !== null && ds !== null && nt !== null) vals = { dp, ds, nt };
     }
     state.cure = { method: m };
@@ -2435,27 +2530,28 @@ function renderCuring() {
     const box = document.getElementById("c-results");
     if (mass === null || !vals) { box.innerHTML = '<p class="empty">Popraw zaznaczone pola, aby zobaczyć wynik.</p>'; return; }
     if (m === "mokro") {
-      const waterL = mass * vals.water, peklG = waterL * vals.pekl, perKg = peklG / mass;
-      box.innerHTML = '<p class="info">Na mokro: <strong>' + numFmt(mass, 3) + " kg</strong> mięsa, " + numFmt(vals.water, 2) + " l wody na 1 kg, <strong>" + numFmt(vals.pekl, 1) + " g peklosoli na 1 l</strong>.</p>" +
+      const r = cureWetCalc(mass, vals.pekl, vals.water);
+      box.innerHTML = '<p class="info">Na mokro: <strong>' + numFmt(mass, 3) + " kg</strong> mięsa, " + numFmt(vals.water, 2) + " l wody na 1 kg, <strong>" + numFmt(vals.pekl, 1) + " g peklosoli na 1 l wody</strong>.</p>" +
         '<ul class="results-list" aria-labelledby="c-res-title">' +
-        calcRow("Woda (przegotowana, ostudzona)", numFmt(vals.water, 2) + " l na 1 kg mięsa", litresText(waterL), "mięso ma być całkowicie zanurzone") +
-        calcRow("Peklosól", numFmt(vals.pekl, 1) + " g na 1 l wody", gramsText(peklG), spoonsText(peklG) + " – lepiej zważyć") +
+        calcRow("Woda (przegotowana, ostudzona)", numFmt(vals.water, 2) + " l na 1 kg mięsa", litresText(r.waterL), "mięso ma być całkowicie zanurzone") +
+        calcRow("Peklosól", numFmt(vals.pekl, 1) + " g na 1 l wody", gramsText(r.peklG), spoonsText(r.peklG) + " – lepiej zważyć") +
         "</ul>" +
-        '<p class="hint">To ' + numFmt(perKg, 1) + " g peklosoli na 1 kg mięsa, a stężenie zalewy to " + numFmt(vals.pekl / 10, 2) + "% wagi wody (" + numFmt(peklG / (waterL * 1000 + peklG) * 100, 2) + "% całej zalewy).</p>" +
-        '<p class="hint" style="margin-bottom:0">Nastrzyk (opcjonalnie, przy grubych kawałkach): ok. 90–100 ml tej samej zalewy na 1 kg, czyli ok. ' + numFmt(mass * 0.1 * 1000, 0) + " ml – przygotuj ją dodatkowo (IBPRS: ok. 10% masy mięsa; janwedzi.pl: 90 ml/kg).</p>";
+        (outOfRange(vals.pekl, "wetPekl") ? warnNote("Poza zakresem z polskich źródeł (70–120 g/l). Sprawdź, czy to zamierzone.") : "") +
+        (outOfRange(vals.water, "wetWater") ? warnNote(vals.water < RANGE.wetWater[0] ? "Mało wody – sprawdź, czy przykryje mięso." : "Więcej wody niż w źródłach (0,4–1 l/kg) – przy tej samej mocy zalewy będzie w niej więcej peklosoli na 1 kg mięsa.") : "") +
+        '<p class="hint">Stężenie zalewy: ' + numFmt(r.pctOfWater, 2) + "% wagi wody (" + numFmt(r.pctOfBrine, 2) + "% całej zalewy). W zalewie jest " + numFmt(r.perKgInBrine, 1) + " g peklosoli na 1 kg mięsa – <strong>nie tyle wchłonie mięso</strong>; ile soli i azotynu trafi do środka, zależy od czasu i nastrzyku.</p>" +
+        '<p class="hint" style="margin-bottom:0">Wzór: woda = ' + numFmt(mass, 3) + " kg × " + numFmt(vals.water, 2) + " l/kg; peklosól = " + numFmt(r.waterL, 3) + " l × " + numFmt(vals.pekl, 1) + " g/l.</p>";
     } else {
-      const peklG = mass * vals.dp * 10, saltG = mass * vals.ds * 10;
-      const nano2 = vals.dp * 10 * vals.nt / 100 * 1000; // mg NaNO2 na 1 kg mięsa
-      const no2 = nano2 * 46 / 69;
-      const over = no2 > NITRITE_LIMIT + 1e-9;
-      box.innerHTML = '<p class="info">Na sucho: <strong>' + numFmt(mass, 3) + " kg</strong> mięsa, peklosól <strong>" + numFmt(vals.dp, 2) + "%</strong> masy" + (vals.ds ? " + sól " + numFmt(vals.ds, 2) + "%" : "") + ".</p>" +
+      const r = cureDryCalc(mass, vals.dp, vals.ds, vals.nt);
+      box.innerHTML = '<p class="info">Na sucho: <strong>' + numFmt(mass, 3) + " kg</strong> mięsa, peklosól <strong>" + numFmt(vals.dp, 2) + "% masy mięsa</strong>" + (vals.ds ? " + sól " + numFmt(vals.ds, 2) + "%" : "") + ".</p>" +
         '<ul class="results-list" aria-labelledby="c-res-title">' +
-        calcRow("Peklosól", numFmt(vals.dp * 10, 1) + " g na 1 kg mięsa", gramsText(peklG), spoonsText(peklG) + " – lepiej zważyć") +
-        (vals.ds ? calcRow("Sól kuchenna niejodowana", numFmt(vals.ds * 10, 1) + " g na 1 kg mięsa", gramsText(saltG), spoonsText(saltG)) : "") +
+        calcRow("Peklosól", numFmt(r.peklPerKg, 1) + " g na 1 kg mięsa", gramsText(r.peklG), spoonsText(r.peklG) + " – lepiej zważyć") +
+        (vals.ds ? calcRow("Sól kuchenna niejodowana", numFmt(r.saltPerKg, 1) + " g na 1 kg mięsa", gramsText(r.saltG), spoonsText(r.saltG)) : "") +
         "</ul>" +
-        '<p class="hint">Razem sól: ' + numFmt(vals.dp + vals.ds, 2) + "% masy mięsa. Rozetrzyj z przyprawami, natrzyj dokładnie całe mięso, ułóż ciasno w naczyniu i przykryj.</p>" +
-        '<p class="' + (over ? "error-box" : "hint") + '" style="margin-bottom:0">Azotyn dodany z peklosolą: ok. <strong>' + numFmt(nano2, 0) + " mg NaNO₂</strong> na 1 kg, czyli " + numFmt(no2, 0) + " mg/kg jako NO₂⁻ " +
-        (over ? "– <strong>więcej niż limit 80 mg/kg</strong> dla zakładów mięsnych (UE 2023/2108). Rozważ mniej peklosoli albo zastąp jej część zwykłą solą." : "(limit dla zakładów mięsnych: 80 mg/kg, UE 2023/2108).") + "</p>";
+        (outOfRange(vals.dp, "dryPekl") ? warnNote("Poza zakresem IBPRS (1,5–2,5% masy mięsa). Sprawdź, czy to zamierzone.") : "") +
+        '<p class="hint">Razem sól: ' + numFmt(r.totalSaltPct, 2) + "% masy mięsa. Rozetrzyj z przyprawami, natrzyj dokładnie całe mięso, ułóż ciasno w naczyniu, przykryj i trzymaj w lodówce.</p>" +
+        '<p class="' + (r.overAddedLimit ? "error-box" : "hint") + '">Azotyn dodany z peklosolą (przy ' + numFmt(vals.nt, 2) + "% w peklosoli): ok. <strong>" + numFmt(r.nano2PerKg, 0) + " mg azotynu sodu</strong> na 1 kg, czyli " + numFmt(r.no2PerKg, 0) + " mg/kg jako NO₂⁻. " +
+        (r.overAddedLimit ? "<strong>To więcej niż 80 mg/kg</strong> – najwyższy dodatek dozwolony w zakładach mięsnych " + cite("eu2108") + ". Rozważ mniej peklosoli albo zastąpienie jej części zwykłą solą." : "Najwyższy dodatek dozwolony w zakładach mięsnych: 80 mg/kg " + cite("eu2108") + ".") + "</p>" +
+        '<p class="hint" style="margin-bottom:0">To ilość <em>dodana</em>, nie pozostałość w gotowym wyrobie (część azotynu przereagowuje; limit pozostałości dla zakładów to 45 mg/kg). Wzór: peklosól = ' + numFmt(mass, 3) + " kg × " + numFmt(r.peklPerKg, 1) + " g/kg.</p>";
     }
   };
   for (const r of document.querySelectorAll('input[name="c-method"]')) r.addEventListener("change", () => {

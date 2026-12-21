@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6–11: kopia zapasowa obejmuje przepisy (localStorage WebView), ale nie zdjęcia,
+     które da się pobrać ponownie – bez nich kopia nie przekroczy limitu 25 MB. -->
+<full-backup-content>
+    <exclude domain="file" path="zdjecia/" />
+</full-backup-content>
